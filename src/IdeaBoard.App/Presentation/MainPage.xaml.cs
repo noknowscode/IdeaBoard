@@ -166,17 +166,10 @@ public sealed partial class MainPage : Page
             {
                 if (model.Filters.Contains(attention) != wanted.Contains(attention))
                 {
-                    var on = model.ToggleFilter(attention);
-                    var button = attention switch
-                    {
-                        AttentionState.Paused => FilterPaused,
-                        AttentionState.Dormant => FilterDormant,
-                        AttentionState.Completed => FilterCompleted,
-                        _ => FilterActive,
-                    };
-                    SetToggleVisual(button, on);
+                    model.ToggleFilter(attention);
                 }
             }
+            SyncFilterVisuals();
         }
     }
 
@@ -285,6 +278,20 @@ public sealed partial class MainPage : Page
             : sender == TimelineTab ? ViewKind.Timeline
             : ViewKind.Board;
         SwitchView(view);
+    }
+
+    /// <summary>Re-renders the filter buttons from the model. Any path that changes filters without
+    /// going through OnFilterClick (Reset filters, session restore) must call this or the chips go stale.</summary>
+    internal void SyncFilterVisuals()
+    {
+        if (Model is not { } model)
+        {
+            return;
+        }
+        SetToggleVisual(FilterActive, model.Filters.Contains(AttentionState.Active));
+        SetToggleVisual(FilterPaused, model.Filters.Contains(AttentionState.Paused));
+        SetToggleVisual(FilterDormant, model.Filters.Contains(AttentionState.Dormant));
+        SetToggleVisual(FilterCompleted, model.Filters.Contains(AttentionState.Completed));
     }
 
     /// <summary>Selected/on state rendered manually with token brushes (default ToggleButton template renders its checked state invisibly under this theme mix).</summary>

@@ -79,6 +79,9 @@ public sealed partial class StageBoardView : UserControl
     private void OnEmptyCaptureClick(object sender, RoutedEventArgs e) =>
         _ = _shell?.ShowCaptureDialogAsync();
 
-    private void OnResetFiltersClick(object sender, RoutedEventArgs e) =>
+    private void OnResetFiltersClick(object sender, RoutedEventArgs e)
+    {
         _shell?.Model?.ResetFilters();
+        _shell?.SyncFilterVisuals();
+    }
 }
