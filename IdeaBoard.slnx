@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IdeaBoard.App/IdeaBoard.App.csproj" />
+    <Project Path="src/IdeaBoard.Application/IdeaBoard.Application.csproj" />
+    <Project Path="src/IdeaBoard.Domain/IdeaBoard.Domain.csproj" />
+    <Project Path="src/IdeaBoard.Infrastructure/IdeaBoard.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IdeaBoard.Application.Tests/IdeaBoard.Application.Tests.csproj" />
+    <Project Path="tests/IdeaBoard.Domain.Tests/IdeaBoard.Domain.Tests.csproj" />
+    <Project Path="tests/IdeaBoard.Infrastructure.Tests/IdeaBoard.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>
