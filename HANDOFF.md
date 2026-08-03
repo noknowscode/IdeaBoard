@@ -1,40 +1,49 @@
 # HANDOFF — IdeaBoard end-to-end implementation
 
-Updated: 2026-08-03 (afternoon)
+Updated: 2026-08-03 (evening, session 2 "continue until complete")
 
 ## Where we are
 
-Implemented the Idea Board spec package (`OneDrive…\AI-builds\IdeaTree\00–07*.md`) end to end as a working Uno Platform desktop app: clean-architecture solution (Domain / Application / Infrastructure / App), full lifecycle+direction+attention policy kernel with the canonical transition matrix, transactional SQLite persistence with revision-based optimistic concurrency, and an MVUX shell with Stage Board, Quick Capture, Focus workspace (resume panel + autosave + composers), Branch/Combine dialogs, Project Map (deterministic layout + bezier edges), and Timeline (date groups, event filters, paging). All primary flows verified at runtime via screenshots and synthesized input: capture → board card → focus → autosave → branch → map → timeline → restart persistence.
+The IdeaTree spec package is implemented as a working, release-publishable Uno Platform desktop app. Beyond the first pass (domain kernel, SQLite, board/capture/focus/branch/combine/map/timeline), this session added the M5 resilience layer: command-level **undo** (revision-guarded reversal that removes events and restores snapshots, with toast + Ctrl+Z), **conflict dialog** (Keep my draft / Reload latest), **file-based recovery drafts** (offered on reopen, never silently applied), **Ctrl+K command palette** (commands + idea search + Backup now via the SQLite backup API), **session restoration** (view/project/filters), map keyboard traversal + fit-on-project-change, the spec's warm accent palette (Blue/Sage/Rust replacing default purple), and a Release win-x64 publish with **0 warnings** that was smoke-tested against existing data.
 
 ## Last verified state
 
-- Build: pass, `net10.0-desktop`, Uno.Sdk 6.6.42, 0 errors (NU1903 resolved by pinning SQLitePCLRaw 2.1.12)
-- Tests: 99/99 green (87 domain — full 49-cell lifecycle matrix, direction matrix, attention thresholds, cycle rejection, event language; 12 SQLite integration — atomicity, rollback, conflict, paging, archive)
-- Runtime: verified by direct launch + PrintWindow screenshots (uno-app MCP not connected this session — session cwd was the spec folder). Capture dialog, focus workspace with "Saved" status, branch defaults (Exploring/Candidate), map nodes+edges, timeline ordering all confirmed. Data survived app restart.
-- Git: `main`, last commit `dac2de0` (ToggleButton→Button fix), working tree clean except HANDOFF.md
+- Build: pass Debug + Release publish (`publish\win-x64`), 0 warnings, Uno.Sdk 6.6.42 / net10.0-desktop
+- Tests: **103/103** (87 domain, 16 SQLite integration incl. 4 undo tests: reversal, branch removal, stale-guard refusal, reference restore)
+- Runtime (screenshots, synthesized input): capture → focus → autosave; branch defaults; map nodes/edges + fit 100%; timeline grouping; **drag-to-lane with undo toast** ("Moved to Shaping — …" + Undo); **Ctrl+K palette open, filter, execute**; Ctrl+1/2/3 view switching; session restore across restart (Map view came back); Release exe runs with data
+- Git: `main` @ `51b573e`, clean
+
+## Validated platform findings (fed back into uno-scaffolding rules when convenient)
+
+- Checked `ToggleButton` renders invisibly under Material+WinUI mix on Skia desktop → token-styled Buttons (`MainPage.SetToggleVisual`)
+- `Page.KeyboardAccelerators` with modifiers never fire on the Skia desktop host (plain keys do) → shortcuts via `PreviewKeyDown` + `InputKeyboardSource` modifier checks
+- Keyboard routing dies whenever a closing overlay leaves nothing focused → always `RestoreShellFocus()` on overlay close
+- MenuFlyoutItem invocation resists synthesized input (clicks and arrow-keys); flyouts open fine — drive them with a human or the App MCP peer actions
 
 ## Next actions (in order)
 
-1. Start next session **in `C:\Users\Platform006\IdeaBoard`** so `.mcp.json` loads and the uno-app MCP connects; relaunch via `uno_app_start` and re-verify flows with peer actions instead of synthesized clicks.
-2. Fix small runtime glitches: stray accelerator tooltip ("Ctrl+N") near active view tab; Material primary purple should become the spec's project-accent families (tune `Styles/ColorPaletteOverride.xaml`); verify Ctrl+N/Ctrl+1-3 accelerators with a real keyboard (SendKeys modifier combos never arrived — likely injection artifact, unconfirmed).
-3. M2 leftovers: undo toast + operation journal, recovery drafts, conflict dialog (Reload/Keep/Review — currently auto-reloads), Escape-restores-field-value while editing.
-4. M4/M5 leftovers: map keyboard traversal (arrows/Home/Enter), Fit-on-project-change, dark + high-contrast theme dictionaries, command palette (Ctrl+K currently plain search box), window/session restoration, backup/export, packaging.
-5. Consider adding the Design Gallery debug page (design brief §22) before visual polish.
+1. Next session in `C:\Users\Platform006\IdeaBoard` → uno-app MCP → re-verify with peer actions the two injection-resistant paths: stage/direction flyout commit, undo toast button click (logic already covered by tests).
+2. Real-keyboard pass of the §10 keyboard-only script (Tab/F6 order, Escape layering, flyout arrows).
+3. Dark + high-contrast theme dictionaries (light-only today; tokens are in a plain dictionary by design — decide theme strategy before wiring `ThemeResource`).
+4. Reduced-motion pass + the small motion choreography (design brief §19) — currently minimal motion, which reduced-motion-wise is compliant but unpolished.
+5. Backup **restore** flow + Recovery Center surface (drafts list, failed ops); backups currently write to `%LOCALAPPDATA%\IdeaBoard\backups\<timestamp>\`.
+6. Window-bounds persistence (view/project/filters restore already works; bounds skipped due to `MoveAndResize` no-op gotcha — use `AppWindow.Resize`).
+7. Design Gallery debug page; then an `xaml-art-direction` pass if the app should stop reading as "styled Material".
 
 ## Open questions
 
-- ToggleButton checked state rendered invisible under Material+WinUI resource mix — replaced with token-styled Buttons; worth a minimal repro to file upstream?
-- Timeline event-kind filter currently reloads the take-window (no cursor paging); fine at current scale — revisit at Dataset D scale.
-- Title garbling during verification was SendKeys racing window activation, not an app bug; confirm with human typing.
+- Uno bugs worth minimal repros: invisible checked ToggleButton; modifier accelerators not routing on Skia desktop.
+- Undo stack is in-memory (session-scoped) — spec's durable `operation_journal` table deferred; decide if first release needs undo to survive restart.
+- Timeline paging is take-window based; switch to seq-cursor `Load earlier` at Dataset D scale.
 
 ## Relaunch
 
 ```powershell
 cd C:\Users\Platform006\IdeaBoard
+dotnet test IdeaBoard.slnx          # 103 tests
 dotnet build src\IdeaBoard.App -c Debug
-# preferred: uno_app_start via uno-app MCP (session must start in this folder)
-# fallback:  src\IdeaBoard.App\bin\Debug\net10.0-desktop\IdeaBoard.App.exe
-dotnet test IdeaBoard.slnx   # 99 tests
+# preferred: uno_app_start via uno-app MCP; fallback: src\IdeaBoard.App\bin\Debug\net10.0-desktop\IdeaBoard.App.exe
+# release artifact: publish\win-x64\IdeaBoard.App.exe
 ```
 
-Database: `%LOCALAPPDATA%\IdeaBoard\database\ideaboard.db` (WAL; delete folder for a clean first-run).
+Data: `%LOCALAPPDATA%\IdeaBoard\` (database\, recovery\, backups\, session.json). Delete the folder for a clean first-run.
