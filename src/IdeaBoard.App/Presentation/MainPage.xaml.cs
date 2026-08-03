@@ -34,6 +34,11 @@ public sealed partial class MainPage : Page
         MapView.Attach(this);
         TimelineViewHost.Attach(this);
         Focus.Attach(this);
+        SwitchView(ViewKind.Board);
+        foreach (var filter in new[] { FilterActive, FilterPaused, FilterDormant, FilterCompleted })
+        {
+            SetToggleVisual(filter, true);
+        }
         _ = LoadProjectsAsync(model);
     }
 
@@ -109,12 +114,26 @@ public sealed partial class MainPage : Page
         SwitchView(view);
     }
 
+    /// <summary>Selected/on state rendered manually with token brushes (default ToggleButton template renders its checked state invisibly under this theme mix).</summary>
+    internal static void SetToggleVisual(Button button, bool on)
+    {
+        var resources = XamlApplication.Current.Resources;
+        button.Background = on
+            ? (Microsoft.UI.Xaml.Media.Brush)resources["IdeaBoard.SurfaceSubtle.Brush"]
+            : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        button.BorderBrush = on
+            ? (Microsoft.UI.Xaml.Media.Brush)resources["IdeaBoard.BorderStrong.Brush"]
+            : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        button.BorderThickness = new Thickness(1);
+        button.Foreground = (Microsoft.UI.Xaml.Media.Brush)resources[on ? "IdeaBoard.Ink.Brush" : "IdeaBoard.InkSecondary.Brush"];
+    }
+
     private void SwitchView(ViewKind view)
     {
         _currentView = view;
-        BoardTab.IsChecked = view == ViewKind.Board;
-        MapTab.IsChecked = view == ViewKind.Map;
-        TimelineTab.IsChecked = view == ViewKind.Timeline;
+        SetToggleVisual(BoardTab, view == ViewKind.Board);
+        SetToggleVisual(MapTab, view == ViewKind.Map);
+        SetToggleVisual(TimelineTab, view == ViewKind.Timeline);
 
         BoardView.Visibility = view == ViewKind.Board ? Visibility.Visible : Visibility.Collapsed;
         MapView.Visibility = view == ViewKind.Map ? Visibility.Visible : Visibility.Collapsed;
@@ -151,7 +170,7 @@ public sealed partial class MainPage : Page
             _ when sender == FilterCompleted => (FilterCompleted, AttentionState.Completed),
             _ => (FilterActive, AttentionState.Active),
         };
-        toggle.IsChecked = model.ToggleFilter(state);
+        SetToggleVisual(toggle, model.ToggleFilter(state));
     }
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e) =>

@@ -213,8 +213,12 @@ public sealed partial class ProjectMapView : UserControl
         }
     }
 
-    private void OnListToggleClick(object sender, RoutedEventArgs e) =>
-        LineagePanel.Visibility = ListToggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    private void OnListToggleClick(object sender, RoutedEventArgs e)
+    {
+        var show = LineagePanel.Visibility != Visibility.Visible;
+        LineagePanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        MainPage.SetToggleVisual(ListToggle, show);
+    }
 
     private void OnLineageItemClick(object sender, RoutedEventArgs e)
     {

@@ -15,17 +15,25 @@ public sealed partial class TimelineView : UserControl
     };
 
     private MainPage? _shell;
+    private readonly HashSet<string> _activeGroups = [];
 
     public TimelineView()
     {
         this.InitializeComponent();
     }
 
-    public void Attach(MainPage shell) => _shell = shell;
+    public void Attach(MainPage shell)
+    {
+        _shell = shell;
+        foreach (var button in new[] { GroupProgress, GroupDecisions, GroupStages, GroupBranches, GroupReferences })
+        {
+            MainPage.SetToggleVisual(button, false);
+        }
+    }
 
     private void OnGroupClick(object sender, RoutedEventArgs e)
     {
-        if (_shell?.Model is not { } model || sender is not ToggleButton toggle)
+        if (_shell?.Model is not { } model || sender is not Button toggle)
         {
             return;
         }
@@ -34,7 +42,17 @@ public sealed partial class TimelineView : UserControl
             : toggle == GroupStages ? "Stages"
             : toggle == GroupBranches ? "Branches"
             : "References";
-        model.ToggleEventKindGroup(Groups[key], toggle.IsChecked == true);
+        var nowOn = !_activeGroups.Contains(key);
+        if (nowOn)
+        {
+            _activeGroups.Add(key);
+        }
+        else
+        {
+            _activeGroups.Remove(key);
+        }
+        MainPage.SetToggleVisual(toggle, nowOn);
+        model.ToggleEventKindGroup(Groups[key], nowOn);
     }
 
     private void OnEventClick(object sender, RoutedEventArgs e)

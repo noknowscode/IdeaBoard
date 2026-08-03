@@ -22,8 +22,8 @@
                  Style="{StaticResource LabelMedium}"
                  Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
                  VerticalAlignment="Center" />
-      <ToggleButton x:Name="ListToggle" Grid.Column="2" Content="Lineage list" Click="OnListToggleClick"
-                    AutomationProperties.Name="Toggle lineage list" />
+      <Button x:Name="ListToggle" Grid.Column="2" Content="Lineage list" Click="OnListToggleClick"
+              AutomationProperties.Name="Toggle lineage list" />
     </Grid>
 
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto">

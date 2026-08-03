@@ -24,9 +24,9 @@
                    VerticalAlignment="Center" />
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <ToggleButton x:Name="BoardTab" Content="Board" IsChecked="True" Click="OnViewTabClick" AutomationProperties.Name="Board view" />
-          <ToggleButton x:Name="MapTab" Content="Map" Click="OnViewTabClick" AutomationProperties.Name="Map view" />
-          <ToggleButton x:Name="TimelineTab" Content="Timeline" Click="OnViewTabClick" AutomationProperties.Name="Timeline view" />
+          <Button x:Name="BoardTab" Content="Board" Click="OnViewTabClick" AutomationProperties.Name="Board view" />
+          <Button x:Name="MapTab" Content="Map" Click="OnViewTabClick" AutomationProperties.Name="Map view" />
+          <Button x:Name="TimelineTab" Content="Timeline" Click="OnViewTabClick" AutomationProperties.Name="Timeline view" />
         </StackPanel>
 
         <ComboBox x:Name="ProjectPicker"
@@ -38,10 +38,10 @@
                   AutomationProperties.Name="Project" />
 
         <StackPanel x:Name="FilterBar" Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <ToggleButton x:Name="FilterActive" Content="Active" IsChecked="True" Click="OnFilterClick" AutomationProperties.Name="Show Active" />
-          <ToggleButton x:Name="FilterPaused" Content="Paused" IsChecked="True" Click="OnFilterClick" AutomationProperties.Name="Show Paused" />
-          <ToggleButton x:Name="FilterDormant" Content="Dormant" IsChecked="True" Click="OnFilterClick" AutomationProperties.Name="Show Dormant" />
-          <ToggleButton x:Name="FilterCompleted" Content="Completed" IsChecked="True" Click="OnFilterClick" AutomationProperties.Name="Show Completed" />
+          <Button x:Name="FilterActive" Content="Active" Click="OnFilterClick" AutomationProperties.Name="Show Active" />
+          <Button x:Name="FilterPaused" Content="Paused" Click="OnFilterClick" AutomationProperties.Name="Show Paused" />
+          <Button x:Name="FilterDormant" Content="Dormant" Click="OnFilterClick" AutomationProperties.Name="Show Dormant" />
+          <Button x:Name="FilterCompleted" Content="Completed" Click="OnFilterClick" AutomationProperties.Name="Show Completed" />
         </StackPanel>
 
         <TextBox x:Name="SearchBox"

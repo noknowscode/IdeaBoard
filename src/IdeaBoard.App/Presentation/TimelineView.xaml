@@ -13,11 +13,11 @@
 
     <!-- Event-type filters (inclusive) -->
     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6" Padding="24,10">
-      <ToggleButton x:Name="GroupProgress" Content="Progress" Click="OnGroupClick" AutomationProperties.Name="Filter progress events" />
-      <ToggleButton x:Name="GroupDecisions" Content="Decisions" Click="OnGroupClick" AutomationProperties.Name="Filter decision events" />
-      <ToggleButton x:Name="GroupStages" Content="Stage changes" Click="OnGroupClick" AutomationProperties.Name="Filter stage change events" />
-      <ToggleButton x:Name="GroupBranches" Content="Branches &amp; combines" Click="OnGroupClick" AutomationProperties.Name="Filter branch and combine events" />
-      <ToggleButton x:Name="GroupReferences" Content="References" Click="OnGroupClick" AutomationProperties.Name="Filter reference events" />
+      <Button x:Name="GroupProgress" Content="Progress" Click="OnGroupClick" AutomationProperties.Name="Filter progress events" />
+      <Button x:Name="GroupDecisions" Content="Decisions" Click="OnGroupClick" AutomationProperties.Name="Filter decision events" />
+      <Button x:Name="GroupStages" Content="Stage changes" Click="OnGroupClick" AutomationProperties.Name="Filter stage change events" />
+      <Button x:Name="GroupBranches" Content="Branches &amp; combines" Click="OnGroupClick" AutomationProperties.Name="Filter branch and combine events" />
+      <Button x:Name="GroupReferences" Content="References" Click="OnGroupClick" AutomationProperties.Name="Filter reference events" />
     </StackPanel>
 
     <mvux:FeedView Grid.Row="1" Source="{Binding Timeline}">
