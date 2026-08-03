@@ -24,7 +24,8 @@ public sealed class SqliteFixture : IDisposable
         var repo = new SqliteIdeaRepository(db);
         var clock = new SystemClock();
         var ids = new GuidGenerator();
-        var commands = new IdeaCommandService(repo, new MeaningfulEventFactory(clock, ids), new DomainChangeNotifier(), clock, ids);
+        var notifier = new DomainChangeNotifier();
+        var commands = new IdeaCommandService(repo, new MeaningfulEventFactory(clock, ids), notifier, new UndoService(repo, notifier), clock, ids);
         return (repo, commands, db);
     }
 
@@ -252,6 +253,71 @@ public class SqliteRepositoryTests : IClassFixture<SqliteFixture>
 
         await commands.ArchiveFamilyAsync(root.Id, archive: false);
         Assert.Equal(2, (await repo.SearchIdeasAsync("Archivable", 10)).Count);
+    }
+
+    [Fact]
+    public async Task Undo_stage_move_restores_state_and_removes_event()
+    {
+        var (repo, commands, _) = _fixture.CreateStore();
+        var idea = await commands.CaptureAsync("Undo target", null);
+        await commands.ChangeStageAsync(idea.Id, IdeaStage.Exploring, null);
+
+        var undone = await commands.Undo.UndoAsync();
+        Assert.Contains("Moved to Exploring", undone);
+
+        var reloaded = await repo.GetIdeaAsync(idea.Id);
+        Assert.Equal(IdeaStage.Captured, reloaded!.Stage);
+        var events = await repo.GetEventsForIdeaAsync(idea.Id, 10);
+        Assert.Single(events); // only Capture remains
+        Assert.Equal(IdeaEventKind.Captured, events[0].Kind);
+    }
+
+    [Fact]
+    public async Task Undo_branch_removes_branch_relation_and_events()
+    {
+        var (repo, commands, _) = _fixture.CreateStore();
+        var source = await commands.CaptureAsync("Undo branch source", null);
+        var branch = await commands.CreateBranchAsync(source.Id, new BranchOptions("Doomed branch", null, false, false, false, false));
+
+        var undone = await commands.Undo.UndoAsync();
+        Assert.Contains("Doomed branch", undone);
+
+        Assert.Null(await repo.GetIdeaAsync(branch.Id));
+        Assert.Empty(await repo.GetAllRelationsAsync());
+        var sourceEvents = await repo.GetEventsForIdeaAsync(source.Id, 10);
+        Assert.DoesNotContain(sourceEvents, e => e.Kind == IdeaEventKind.BranchCreated);
+    }
+
+    [Fact]
+    public async Task Undo_is_ineligible_after_a_later_change_to_the_same_idea()
+    {
+        var (repo, commands, _) = _fixture.CreateStore();
+        var idea = await commands.CaptureAsync("Stale undo", null);
+        await commands.ChangeStageAsync(idea.Id, IdeaStage.Exploring, null);   // undo A: guards revision 2
+        await commands.EditContinuityAsync(idea.Id, new ContinuityEdit(NextStep: "later edit"), expectedRevision: 2); // undo B: guards revision 3
+
+        await commands.Undo.UndoAsync(); // undo B restores and bumps revision to 4 — A's guard (2) is now stale
+
+        await Assert.ThrowsAsync<UndoIneligibleException>(() => commands.Undo.UndoAsync());
+
+        // Current committed state must be untouched by the refused undo.
+        var reloaded = await repo.GetIdeaAsync(idea.Id);
+        Assert.Equal(IdeaStage.Exploring, reloaded!.Stage);
+        Assert.Equal(4, reloaded.Revision);
+    }
+
+    [Fact]
+    public async Task Undo_remove_reference_restores_it()
+    {
+        var (repo, commands, _) = _fixture.CreateStore();
+        var idea = await commands.CaptureAsync("Ref undo", null);
+        var reference = await commands.AddUrlReferenceAsync(idea.Id, "https://platform.uno", "Uno");
+        await commands.RemoveReferenceAsync(idea.Id, reference.Id, reference.DisplayName);
+
+        await commands.Undo.UndoAsync();
+
+        var restored = Assert.Single(await repo.GetReferencesAsync(idea.Id));
+        Assert.Equal("Uno", restored.DisplayName);
     }
 
     [Fact]

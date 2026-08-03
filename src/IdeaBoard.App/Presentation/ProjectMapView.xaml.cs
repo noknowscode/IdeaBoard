@@ -19,6 +19,8 @@ public sealed partial class ProjectMapView : UserControl
     private bool _listening;
     private double _zoom = 1.0;
     private MapSnapshot? _snapshot;
+    private readonly Dictionary<Guid, Button> _nodeButtons = [];
+    private string? _lastContext;
 
     public ProjectMapView()
     {
@@ -106,10 +108,65 @@ public sealed partial class ProjectMapView : UserControl
             MapCanvas.Children.Add(path);
         }
 
+        _nodeButtons.Clear();
         foreach (var node in snapshot.Nodes)
         {
-            MapCanvas.Children.Add(BuildNode(node));
+            var button = BuildNode(node);
+            _nodeButtons[node.Id] = button;
+            MapCanvas.Children.Add(button);
         }
+
+        // Changing project scope refits the viewport (interaction brief §17.4).
+        if (snapshot.ContextLabel != _lastContext)
+        {
+            _lastContext = snapshot.ContextLabel;
+            DispatcherQueue.TryEnqueue(() => OnFitClick(this, new RoutedEventArgs()));
+        }
+    }
+
+    /// <summary>Keyboard traversal (interaction brief §17.3): Left parent, Right first child, Up/Down siblings, Home root.</summary>
+    private void OnNodeKeyDown(MapNodeItem node, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (_snapshot is not { } snapshot)
+        {
+            return;
+        }
+        var siblings = snapshot.Nodes
+            .Where(n => n.ParentId == node.ParentId && (node.ParentId != Guid.Empty || n.IsRoot))
+            .OrderBy(n => n.Y)
+            .ToList();
+        var index = siblings.FindIndex(n => n.Id == node.Id);
+
+        Guid? target = e.Key switch
+        {
+            Windows.System.VirtualKey.Left when node.ParentId != Guid.Empty => node.ParentId,
+            Windows.System.VirtualKey.Right =>
+                snapshot.Nodes.Where(n => n.ParentId == node.Id).OrderBy(n => n.Y).FirstOrDefault()?.Id,
+            Windows.System.VirtualKey.Up when index > 0 => siblings[index - 1].Id,
+            Windows.System.VirtualKey.Down when index >= 0 && index < siblings.Count - 1 => siblings[index + 1].Id,
+            Windows.System.VirtualKey.Home => RootOf(snapshot, node).Id,
+            _ => null,
+        };
+        if (target is { } id && _nodeButtons.TryGetValue(id, out var button))
+        {
+            button.Focus(FocusState.Keyboard);
+            e.Handled = true;
+        }
+    }
+
+    private static MapNodeItem RootOf(MapSnapshot snapshot, MapNodeItem node)
+    {
+        var current = node;
+        while (current.ParentId != Guid.Empty)
+        {
+            var parent = snapshot.Nodes.FirstOrDefault(n => n.Id == current.ParentId);
+            if (parent is null)
+            {
+                break;
+            }
+            current = parent;
+        }
+        return current;
     }
 
     private Button BuildNode(MapNodeItem node)
@@ -159,6 +216,7 @@ public sealed partial class ProjectMapView : UserControl
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, node.AccessibleDescription);
         button.Click += (_, _) => _shell?.OpenIdea(node.Id);
+        button.KeyDown += (_, e) => OnNodeKeyDown(node, e);
         button.RightTapped += (sender, e) =>
         {
             if (_shell is { } shell)
@@ -203,11 +261,12 @@ public sealed partial class ProjectMapView : UserControl
 
     private void OnFitClick(object sender, RoutedEventArgs e)
     {
-        if (_snapshot is { Width: > 0, Height: > 0 })
+        // Skip when the viewport hasn't been laid out yet; fit never zooms past 100% (legibility over filling).
+        if (_snapshot is { Width: > 0, Height: > 0 } && MapScroller.ViewportWidth > 1 && MapScroller.ViewportHeight > 1)
         {
-            var scale = Math.Min(
+            var scale = Math.Min(1.0, Math.Min(
                 MapScroller.ViewportWidth / _snapshot.Width,
-                MapScroller.ViewportHeight / _snapshot.Height);
+                MapScroller.ViewportHeight / _snapshot.Height));
             SetZoom(scale);
             MapScroller.ChangeView(0, 0, null, disableAnimation: true);
         }

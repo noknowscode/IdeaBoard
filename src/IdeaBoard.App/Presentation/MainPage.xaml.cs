@@ -4,6 +4,8 @@ using Microsoft.UI.Xaml.Input;
 
 namespace IdeaBoard.App.Presentation;
 
+public sealed record PaletteItem(string Glyph, string Label, string Meta, Func<Task> Execute);
+
 /// <summary>
 /// Shell view. Owns transient view-mode state (which primary view is visible, overlay visibility)
 /// and routes every user intent to <see cref="MainModel"/> — it holds no domain logic itself.
@@ -15,21 +17,86 @@ public sealed partial class MainPage : Page
     private ViewKind _currentView = ViewKind.Board;
     private bool _suppressProjectSelection;
     private IReadOnlyList<ProjectChoice> _projects = [];
+    private readonly SessionStateService _session = new();
+    private DispatcherTimer? _undoTimer;
+    private bool _sessionRestored;
 
     public MainPage()
     {
         this.InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        // Modifier-key accelerators do not route reliably on the Skia desktop host;
+        // tunnel shortcuts through PreviewKeyDown instead (single deterministic path).
+        PreviewKeyDown += OnShellPreviewKeyDown;
+    }
+
+    private static bool IsCtrlDown() =>
+        Microsoft.UI.Input.InputKeyboardSource
+            .GetKeyStateForCurrentThread(Windows.System.VirtualKey.Control)
+            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
+    private static bool IsShiftDown() =>
+        Microsoft.UI.Input.InputKeyboardSource
+            .GetKeyStateForCurrentThread(Windows.System.VirtualKey.Shift)
+            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
+    private void OnShellPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (!IsCtrlDown())
+        {
+            return;
+        }
+        switch (e.Key)
+        {
+            case Windows.System.VirtualKey.N:
+                e.Handled = true;
+                _ = ShowCaptureDialogAsync();
+                break;
+            case Windows.System.VirtualKey.K:
+                e.Handled = true;
+                OpenPalette();
+                break;
+            case Windows.System.VirtualKey.Number1:
+                e.Handled = true;
+                SwitchView(ViewKind.Board);
+                break;
+            case Windows.System.VirtualKey.Number2:
+                e.Handled = true;
+                SwitchView(ViewKind.Map);
+                break;
+            case Windows.System.VirtualKey.Number3:
+                e.Handled = true;
+                SwitchView(ViewKind.Timeline);
+                break;
+            case Windows.System.VirtualKey.B when IsShiftDown():
+                if (Model?.FocusedId is { } focusedId && Focus.CurrentTitle is { Length: > 0 } title)
+                {
+                    e.Handled = true;
+                    _ = ShowBranchDialogAsync(focusedId, title);
+                }
+                break;
+            case Windows.System.VirtualKey.Z:
+                // While a text control owns focus, native text undo wins (interaction brief §22).
+                if (XamlRoot is { } xamlRoot && FocusManager.GetFocusedElement(xamlRoot) is not TextBox)
+                {
+                    e.Handled = true;
+                    _ = UndoTopAsync();
+                }
+                break;
+        }
     }
 
     internal MainModel? Model => (DataContext as MainViewModel)?.Model;
 
+    private bool _initialized;
+
     private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
-        if (Model is not { } model)
+        if (Model is not { } model || _initialized)
         {
             return;
         }
+        _initialized = true;
         BoardView.Attach(this);
         MapView.Attach(this);
         TimelineViewHost.Attach(this);
@@ -39,6 +106,8 @@ public sealed partial class MainPage : Page
         {
             SetToggleVisual(filter, true);
         }
+        RestoreSession(model);
+        RestoreShellFocus();
         _ = LoadProjectsAsync(model);
     }
 
@@ -70,18 +139,121 @@ public sealed partial class MainPage : Page
         }
     }
 
-    // ----- Error surface -----
+    // ----- Session restoration -----
+
+    private void RestoreSession(MainModel model)
+    {
+        if (_sessionRestored || _session.Load() is not { } state)
+        {
+            _sessionRestored = true;
+            return;
+        }
+        _sessionRestored = true;
+
+        if (Enum.TryParse<ViewKind>(state.View, out var view))
+        {
+            SwitchView(view);
+        }
+        if (state.ProjectRootId is { } root)
+        {
+            model.SelectProject(root);
+        }
+        var wanted = state.Filters.Select(f => Enum.TryParse<AttentionState>(f, out var a) ? (AttentionState?)a : null)
+            .Where(a => a is not null).Select(a => a!.Value).ToHashSet();
+        if (wanted.Count > 0)
+        {
+            foreach (var attention in Enum.GetValues<AttentionState>())
+            {
+                if (model.Filters.Contains(attention) != wanted.Contains(attention))
+                {
+                    var on = model.ToggleFilter(attention);
+                    var button = attention switch
+                    {
+                        AttentionState.Paused => FilterPaused,
+                        AttentionState.Dormant => FilterDormant,
+                        AttentionState.Completed => FilterCompleted,
+                        _ => FilterActive,
+                    };
+                    SetToggleVisual(button, on);
+                }
+            }
+        }
+    }
+
+    private void SaveSession()
+    {
+        // Never persist until the previous session has been restored — the startup
+        // SwitchView(Board) would otherwise clobber the stored state before it is read.
+        if (_sessionRestored && Model is { } model)
+        {
+            _session.Save(new SessionState(_currentView.ToString(), model.SelectedProjectRootId,
+                [.. model.Filters.Select(f => f.ToString())]));
+        }
+    }
+
+    // ----- Error and undo surfaces -----
 
     internal async Task RunGuardedAsync(Func<Task> action, string? context = null)
     {
+        var undoBefore = Model?.PeekUndoDescription();
         try
         {
             await action();
             ErrorBar.IsOpen = false;
+            var undoAfter = Model?.PeekUndoDescription();
+            if (undoAfter is not null && undoAfter != undoBefore)
+            {
+                ShowUndoToast(undoAfter);
+            }
         }
         catch (Exception ex)
         {
             ErrorBar.Message = context is null ? ex.Message : $"{context}: {ex.Message}";
+            ErrorBar.IsOpen = true;
+        }
+    }
+
+    internal void ShowUndoToast(string description)
+    {
+        UndoBar.Message = description;
+        var undoButton = new Button { Content = "Undo" };
+        undoButton.Click += (_, _) => _ = UndoTopAsync();
+        UndoBar.ActionButton = undoButton;
+        UndoBar.IsOpen = true;
+
+        _undoTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        _undoTimer.Stop();
+        _undoTimer.Tick += UndoTimerTick;
+        _undoTimer.Start();
+
+        void UndoTimerTick(object? s, object e)
+        {
+            _undoTimer!.Tick -= UndoTimerTick;
+            _undoTimer.Stop();
+            UndoBar.IsOpen = false;
+        }
+    }
+
+    private async Task UndoTopAsync()
+    {
+        if (Model is not { } model)
+        {
+            return;
+        }
+        UndoBar.IsOpen = false;
+        try
+        {
+            var undone = await model.UndoAsync();
+            if (undone is not null)
+            {
+                UndoBar.Message = $"Undid: {undone}";
+                UndoBar.ActionButton = null!;
+                UndoBar.IsOpen = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorBar.Message = $"Undo failed: {ex.Message}";
             ErrorBar.IsOpen = true;
         }
     }
@@ -100,6 +272,7 @@ public sealed partial class MainPage : Page
         Focus.FlushPendingEdits();
         Model?.CloseFocus();
         FocusOverlay.Visibility = Visibility.Collapsed;
+        RestoreShellFocus();
     }
 
     private void OnScrimTapped(object sender, TappedRoutedEventArgs e) => CloseFocus();
@@ -143,6 +316,7 @@ public sealed partial class MainPage : Page
         ProjectPicker.Visibility = view == ViewKind.Board ? Visibility.Collapsed : Visibility.Visible;
         FilterBar.Visibility = view == ViewKind.Board ? Visibility.Visible : Visibility.Collapsed;
         SearchBox.Visibility = view == ViewKind.Board ? Visibility.Visible : Visibility.Collapsed;
+        SaveSession();
     }
 
     // ----- Top bar inputs -----
@@ -155,6 +329,7 @@ public sealed partial class MainPage : Page
         }
         var choice = _projects[ProjectPicker.SelectedIndex];
         model.SelectProject(choice.IsAll ? null : choice.RootId);
+        SaveSession();
     }
 
     private void OnFilterClick(object sender, RoutedEventArgs e)
@@ -171,6 +346,7 @@ public sealed partial class MainPage : Page
             _ => (FilterActive, AttentionState.Active),
         };
         SetToggleVisual(toggle, model.ToggleFilter(state));
+        SaveSession();
     }
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e) =>
@@ -203,6 +379,10 @@ public sealed partial class MainPage : Page
         if (branched is { } id)
         {
             OpenIdea(id);
+            if (model.PeekUndoDescription() is { } undoDescription)
+            {
+                ShowUndoToast(undoDescription);
+            }
         }
     }
 
@@ -212,58 +392,141 @@ public sealed partial class MainPage : Page
         {
             return;
         }
+        var undoBefore = model.PeekUndoDescription();
         var dialog = new CombineDialog(model, sourceId, sourceTitle) { XamlRoot = XamlRoot };
         await dialog.ShowCombineAsync();
-    }
-
-    // ----- Keyboard accelerators (interaction brief §3) -----
-
-    private void OnCaptureAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        _ = ShowCaptureDialogAsync();
-    }
-
-    private void OnSearchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        if (_currentView != ViewKind.Board)
+        if (model.PeekUndoDescription() is { } undoAfter && undoAfter != undoBefore)
         {
-            SwitchView(ViewKind.Board);
+            ShowUndoToast(undoAfter);
         }
-        SearchBox.Focus(FocusState.Keyboard);
     }
 
-    private void OnBoardAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    // ----- Command palette -----
+
+    internal void OpenPalette()
     {
-        args.Handled = true;
-        SwitchView(ViewKind.Board);
+        PaletteOverlay.Visibility = Visibility.Visible;
+        PaletteBox.Text = "";
+        _ = RefreshPaletteAsync("");
+        PaletteBox.Focus(FocusState.Keyboard);
     }
 
-    private void OnMapAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    private void ClosePalette()
     {
-        args.Handled = true;
-        SwitchView(ViewKind.Map);
+        PaletteOverlay.Visibility = Visibility.Collapsed;
+        RestoreShellFocus();
     }
 
-    private void OnTimelineAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    /// <summary>Closing a transient surface must land focus back in the shell, or keyboard routing dies (interaction brief §4).</summary>
+    private void RestoreShellFocus()
     {
-        args.Handled = true;
-        SwitchView(ViewKind.Timeline);
-    }
-
-    private void OnBranchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        if (Model?.FocusedId is { } id && Focus.CurrentTitle is { Length: > 0 } title)
+        var tab = _currentView switch
         {
-            _ = ShowBranchDialogAsync(id, title);
+            ViewKind.Map => MapTab,
+            ViewKind.Timeline => TimelineTab,
+            _ => BoardTab,
+        };
+        tab.Focus(FocusState.Programmatic);
+    }
+
+    private void OnPaletteScrimTapped(object sender, TappedRoutedEventArgs e) => ClosePalette();
+
+    private void OnPaletteTextChanged(object sender, TextChangedEventArgs e) =>
+        _ = RefreshPaletteAsync(PaletteBox.Text);
+
+    private async Task RefreshPaletteAsync(string query)
+    {
+        if (Model is not { } model)
+        {
+            return;
+        }
+        var items = new List<PaletteItem>();
+        var q = query.Trim();
+
+        var commands = new List<PaletteItem>
+        {
+            new("＋", "New idea", "Ctrl+N", () => ShowCaptureDialogAsync()),
+            new("▦", "Open Board", "Ctrl+1", () => { SwitchView(ViewKind.Board); return Task.CompletedTask; }),
+            new("⑂", "Open Map", "Ctrl+2", () => { SwitchView(ViewKind.Map); return Task.CompletedTask; }),
+            new("≡", "Open Timeline", "Ctrl+3", () => { SwitchView(ViewKind.Timeline); return Task.CompletedTask; }),
+            new("▤", "Back up now", "copies the database", () =>
+            {
+                var path = model.BackupNow();
+                UndoBar.Message = $"Backup written to {path}";
+                UndoBar.ActionButton = null!;
+                UndoBar.IsOpen = true;
+                return Task.CompletedTask;
+            }),
+        };
+        if (model.FocusedId is { } focusedId && Focus.CurrentTitle is { Length: > 0 } focusedTitle)
+        {
+            commands.Insert(1, new("⑂", $"Branch “{focusedTitle}”", "Ctrl+Shift+B", () => ShowBranchDialogAsync(focusedId, focusedTitle)));
+        }
+        items.AddRange(q.Length == 0
+            ? commands
+            : commands.Where(c => c.Label.Contains(q, StringComparison.OrdinalIgnoreCase)));
+
+        if (q.Length > 0)
+        {
+            var ideas = await model.Projections.SearchAsync(q, 12, CancellationToken.None);
+            items.AddRange(ideas.Select(i => new PaletteItem("•", i.Title, i.Meta, () =>
+            {
+                OpenIdea(i.Id);
+                return Task.CompletedTask;
+            })));
+        }
+
+        PaletteList.ItemsSource = items;
+        if (items.Count > 0)
+        {
+            PaletteList.SelectedIndex = 0;
+        }
+    }
+
+    private async void OnPaletteItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is PaletteItem item)
+        {
+            ClosePalette();
+            await item.Execute();
+        }
+    }
+
+    private async void OnPaletteKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        var items = PaletteList.ItemsSource as IReadOnlyList<PaletteItem> ?? [];
+        switch (e.Key)
+        {
+            case Windows.System.VirtualKey.Down:
+                PaletteList.SelectedIndex = Math.Min(PaletteList.SelectedIndex + 1, items.Count - 1);
+                e.Handled = true;
+                break;
+            case Windows.System.VirtualKey.Up:
+                PaletteList.SelectedIndex = Math.Max(PaletteList.SelectedIndex - 1, 0);
+                e.Handled = true;
+                break;
+            case Windows.System.VirtualKey.Enter when PaletteList.SelectedIndex >= 0 && PaletteList.SelectedIndex < items.Count:
+                var item = items[PaletteList.SelectedIndex];
+                ClosePalette();
+                e.Handled = true;
+                await item.Execute();
+                break;
+            case Windows.System.VirtualKey.Escape:
+                ClosePalette();
+                e.Handled = true;
+                break;
         }
     }
 
     private void OnEscapeAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (FocusOverlay.Visibility == Visibility.Visible)
+        // Escape closes the highest transient surface only (matrix §14 priority order).
+        if (PaletteOverlay.Visibility == Visibility.Visible)
+        {
+            args.Handled = true;
+            ClosePalette();
+        }
+        else if (FocusOverlay.Visibility == Visibility.Visible)
         {
             args.Handled = true;
             CloseFocus();

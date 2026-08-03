@@ -3,6 +3,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:local="using:IdeaBoard.App.Presentation"
       NavigationCacheMode="Required"
+      KeyboardAcceleratorPlacementMode="Hidden"
       Background="{StaticResource IdeaBoard.Canvas.Brush}">
 
   <Grid>
@@ -76,8 +77,55 @@
                         Margin="0" />
     </Grid>
 
+    <!-- Command palette (Ctrl+K): navigation + actions through the same handlers as visible UI -->
+    <Grid x:Name="PaletteOverlay" Visibility="Collapsed">
+      <Rectangle Fill="{StaticResource IdeaBoard.Scrim.Brush}" Tapped="OnPaletteScrimTapped" />
+      <Border Width="660"
+              MaxHeight="440"
+              VerticalAlignment="Top"
+              Margin="0,110,0,0"
+              Background="{StaticResource IdeaBoard.Surface.Brush}"
+              BorderBrush="{StaticResource IdeaBoard.BorderStrong.Brush}"
+              BorderThickness="1"
+              CornerRadius="{StaticResource IdeaBoard.RadiusXLarge}"
+              Padding="12">
+        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+          <TextBox x:Name="PaletteBox"
+                   Grid.Row="0"
+                   PlaceholderText="Search ideas or type a command…"
+                   TextChanged="OnPaletteTextChanged"
+                   KeyDown="OnPaletteKeyDown"
+                   AutomationProperties.Name="Command palette" />
+          <ListView x:Name="PaletteList"
+                    Grid.Row="1"
+                    SelectionMode="Single"
+                    IsItemClickEnabled="True"
+                    ItemClick="OnPaletteItemClick">
+            <ListView.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,6">
+                  <TextBlock Text="{Binding Glyph}" Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
+                  <TextBlock Text="{Binding Label}" Style="{StaticResource LabelLarge}"
+                             Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
+                  <TextBlock Text="{Binding Meta}" Style="{StaticResource LabelSmall}"
+                             Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ListView.ItemTemplate>
+          </ListView>
+        </Grid>
+      </Border>
+    </Grid>
+
     <InfoBar x:Name="ErrorBar"
              Severity="Error"
+             IsOpen="False"
+             VerticalAlignment="Bottom"
+             HorizontalAlignment="Center"
+             Margin="0,0,0,24" />
+
+    <InfoBar x:Name="UndoBar"
+             Severity="Informational"
              IsOpen="False"
              VerticalAlignment="Bottom"
              HorizontalAlignment="Center"
@@ -85,12 +133,6 @@
   </Grid>
 
   <Page.KeyboardAccelerators>
-    <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnCaptureAccelerator" />
-    <KeyboardAccelerator Key="K" Modifiers="Control" Invoked="OnSearchAccelerator" />
-    <KeyboardAccelerator Key="Number1" Modifiers="Control" Invoked="OnBoardAccelerator" />
-    <KeyboardAccelerator Key="Number2" Modifiers="Control" Invoked="OnMapAccelerator" />
-    <KeyboardAccelerator Key="Number3" Modifiers="Control" Invoked="OnTimelineAccelerator" />
-    <KeyboardAccelerator Key="B" Modifiers="Control,Shift" Invoked="OnBranchAccelerator" />
     <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
   </Page.KeyboardAccelerators>
 </Page>

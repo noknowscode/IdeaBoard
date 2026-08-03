@@ -34,6 +34,13 @@ public interface IIdeaRepository
     Task InsertReferenceAsync(IdeaReference reference, IdeaNode updatedIdea, long expectedRevision, IdeaEvent? @event, CancellationToken ct = default);
     Task DeleteReferenceAsync(ReferenceId referenceId, IdeaNode updatedIdea, long expectedRevision, IdeaEvent? @event, CancellationToken ct = default);
     Task ArchiveFamilyAsync(IReadOnlyList<IdeaNode> updatedFamily, IReadOnlyList<IdeaEvent> events, CancellationToken ct = default);
+
+    /// <summary>
+    /// Reverses one committed operation atomically: verifies revision guards, deletes the operation's
+    /// events and created rows, restores before-snapshots (with a bumped revision), and re-inserts
+    /// references removed by the operation. Throws when a guard fails.
+    /// </summary>
+    Task UndoOperationAsync(Commands.UndoEntry entry, CancellationToken ct = default);
 }
 
 /// <summary>Thrown when a revision-guarded update matched zero rows; the UI presents Reload / Keep Draft / Review.</summary>

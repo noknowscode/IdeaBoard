@@ -229,6 +229,81 @@ public sealed class SqliteIdeaRepository(SqliteDatabase database) : IIdeaReposit
         transaction.Commit();
     }
 
+    public async Task UndoOperationAsync(IdeaBoard.Application.Commands.UndoEntry entry, CancellationToken ct = default)
+    {
+        using var connection = database.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+
+        // Eligibility guards: every affected idea must still be at the revision the operation left it at.
+        foreach (var (id, revisionAfter) in entry.Guards)
+        {
+            using var check = connection.CreateCommand();
+            check.Transaction = transaction;
+            check.CommandText = "SELECT revision FROM ideas WHERE id = $id";
+            check.Parameters.AddWithValue("$id", id.ToString());
+            var current = await check.ExecuteScalarAsync(ct);
+            if (current is not long rev || rev != revisionAfter)
+            {
+                throw new IdeaBoard.Application.Commands.UndoIneligibleException(
+                    "This operation can no longer be undone because the idea changed afterwards.");
+            }
+        }
+
+        async Task ExecAsync(string sql, params (string Name, object Value)[] args)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = sql;
+            foreach (var (name, value) in args)
+            {
+                command.Parameters.AddWithValue(name, value);
+            }
+            await command.ExecuteNonQueryAsync(ct);
+        }
+
+        await ExecAsync("DELETE FROM idea_events WHERE operation_id = $op", ("$op", entry.OperationId.ToString()));
+        foreach (var relationId in entry.CreatedRelations)
+        {
+            await ExecAsync("DELETE FROM idea_relations WHERE id = $id", ("$id", relationId.ToString()));
+        }
+        foreach (var referenceId in entry.CreatedReferences)
+        {
+            await ExecAsync("DELETE FROM idea_references WHERE id = $id", ("$id", referenceId.ToString()));
+        }
+        foreach (var ideaId in entry.CreatedIdeas)
+        {
+            await ExecAsync("DELETE FROM ideas WHERE id = $id", ("$id", ideaId.ToString()));
+        }
+        foreach (var snapshot in entry.BeforeSnapshots)
+        {
+            var revisionAfter = entry.Guards.First(g => g.Id == snapshot.Id).RevisionAfter;
+            var restored = snapshot with { Revision = revisionAfter + 1 };
+            await UpdateIdeaRowAsync(connection, transaction, restored, revisionAfter, ct);
+        }
+        foreach (var reference in entry.RestoreReferences)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                INSERT INTO idea_references(id, idea_id, kind, display_name, url, managed_relative_path, external_path, media_type, added_at, availability)
+                VALUES ($id, $ideaId, $kind, $name, $url, $managed, $external, $media, $added, $availability)
+                """;
+            command.Parameters.AddWithValue("$id", reference.Id.ToString());
+            command.Parameters.AddWithValue("$ideaId", reference.IdeaId.ToString());
+            command.Parameters.AddWithValue("$kind", reference.Kind.ToString());
+            command.Parameters.AddWithValue("$name", reference.DisplayName);
+            command.Parameters.AddWithValue("$url", (object?)reference.Url?.ToString() ?? DBNull.Value);
+            command.Parameters.AddWithValue("$managed", (object?)reference.ManagedRelativePath ?? DBNull.Value);
+            command.Parameters.AddWithValue("$external", (object?)reference.ExternalPath ?? DBNull.Value);
+            command.Parameters.AddWithValue("$media", (object?)reference.MediaType ?? DBNull.Value);
+            command.Parameters.AddWithValue("$added", Timestamp(reference.AddedAt));
+            command.Parameters.AddWithValue("$availability", reference.Availability.ToString());
+            await command.ExecuteNonQueryAsync(ct);
+        }
+
+        transaction.Commit();
+    }
+
     // ---------- Row helpers ----------
 
     private const string IdeaColumns =

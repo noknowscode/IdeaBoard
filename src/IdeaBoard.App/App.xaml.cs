@@ -97,7 +97,10 @@ public partial class App : XamlApplication
                     services.AddSingleton(new IdeaBoard.Domain.Policies.AttentionPolicy());
                     services.AddSingleton<IdeaBoard.Application.Services.GraphLayoutService>();
                     services.AddSingleton<ProjectionService>();
+                    services.AddSingleton<IdeaBoard.Application.Commands.UndoService>();
                     services.AddSingleton<IdeaBoard.Application.Commands.IdeaCommandService>();
+                    services.AddSingleton<RecoveryDraftService>();
+                    services.AddSingleton<IdeaBoard.Infrastructure.BackupService>();
                 })
                 .UseNavigation(ReactiveViewModelMappings.ViewModelMappings, RegisterRoutes)
             );

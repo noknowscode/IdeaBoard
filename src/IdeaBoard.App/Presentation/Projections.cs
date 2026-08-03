@@ -72,6 +72,7 @@ public sealed partial record FocusDetail(
 
 public sealed partial record MapNodeItem(
     Guid Id,
+    Guid ParentId,
     string Title,
     string StageLabel,
     string DirectionLabel,

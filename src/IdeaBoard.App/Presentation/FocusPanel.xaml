@@ -60,6 +60,12 @@
       <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="20,16" Spacing="20">
 
+          <InfoBar x:Name="DraftBar"
+                   Severity="Warning"
+                   IsOpen="False"
+                   Title="Unsaved draft recovered"
+                   Message="A draft from an interrupted session exists for this idea." />
+
           <!-- Resume panel: last worked on, last decision, next step (design brief §10) -->
           <Border Background="{StaticResource IdeaBoard.SurfaceSubtle.Brush}"
                   CornerRadius="{StaticResource IdeaBoard.RadiusLarge}"

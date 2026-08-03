@@ -15,8 +15,21 @@ namespace IdeaBoard.App.Presentation;
 public partial record MainModel(
     ProjectionService Projections,
     IdeaCommandService Commands,
-    RefreshSignal Refresh)
+    RefreshSignal Refresh,
+    RecoveryDraftService RecoveryDrafts,
+    IdeaBoard.Infrastructure.BackupService Backup)
 {
+    // ----- Undo and backup -----
+
+    public string? PeekUndoDescription() => Commands.Undo.PeekDescription();
+
+    public async ValueTask<string?> UndoAsync(CancellationToken ct = default) =>
+        await Commands.Undo.UndoAsync(ct);
+
+    public string BackupNow() =>
+        Backup.BackupNow(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IdeaBoard", "backups"));
+
     // ----- Query inputs (transient session state; changes bump the refresh signal) -----
 
     private readonly HashSet<AttentionState> _filters =

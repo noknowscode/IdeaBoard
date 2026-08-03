@@ -278,7 +278,7 @@ public sealed class ProjectionService(
                     (parent is { } p && byId.TryGetValue(p, out var pi) ? $" Branched from {pi.Title}." : "") +
                     $" {graph.ChildrenOf(n.Id).Count} branches.";
                 return new MapNodeItem(
-                    n.Id.Value, idea.Title, idea.Stage.ToString(), idea.Direction.ToString(),
+                    n.Id.Value, parent?.Value ?? Guid.Empty, idea.Title, idea.Stage.ToString(), idea.Direction.ToString(),
                     ShowDirection: !isRoot, idea.Direction, isRoot,
                     n.X, n.Y, n.Width, n.Height,
                     AccentFor(graph.ResolveRoot(n.Id)),
@@ -360,6 +360,25 @@ public sealed class ProjectionService(
             ? $"Project: {st}"
             : "All projects";
         return new TimelineSnapshot(rows, hasMore, $"{page.Count} events", page.Count == 0, context);
+    }
+
+    // ---------- Palette search ----------
+
+    public async Task<IReadOnlyList<LineageLink>> SearchAsync(string text, int take, CancellationToken ct)
+    {
+        var (ideas, _, graph) = await LoadWorldAsync(ct);
+        var results = await repository.SearchIdeasAsync(text, take, ct);
+        return results
+            .Select(i =>
+            {
+                var path = graph.PathFromRoot(i.Id);
+                var titles = ideas.ToDictionary(x => x.Id, x => x.Title);
+                var branchPath = path.Count > 1
+                    ? string.Join(" › ", path.Take(path.Count - 1).Select(p => titles.TryGetValue(p, out var t) ? t : "…"))
+                    : "root";
+                return new LineageLink(i.Id.Value, i.Title, $"{i.Stage} · {branchPath}");
+            })
+            .ToList();
     }
 
     // ---------- Combine destinations ----------

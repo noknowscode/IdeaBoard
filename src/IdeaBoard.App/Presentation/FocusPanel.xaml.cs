@@ -22,6 +22,43 @@ public sealed partial class FocusPanel : UserControl
     public FocusPanel()
     {
         this.InitializeComponent();
+        // Escape while editing restores the field's last committed value (interaction brief §10.2).
+        foreach (var box in EditorBoxes)
+        {
+            box.KeyDown += OnEditorKeyDown;
+        }
+    }
+
+    private TextBox[] EditorBoxes => [TitleBox, WorkedBox, DecisionBox, NextBox, SummaryBox, OutcomeBox];
+
+    private void OnEditorKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (e.Key != Windows.System.VirtualKey.Escape || _current is not { } detail || sender is not TextBox box)
+        {
+            return;
+        }
+        box.Text = box == TitleBox ? detail.Title
+            : box == WorkedBox ? detail.LastWorkedOn
+            : box == DecisionBox ? detail.LastDecision
+            : box == NextBox ? detail.NextStep
+            : box == SummaryBox ? detail.Summary
+            : detail.IntendedOutcome;
+        e.Handled = true;
+        RecomputeDirty(detail);
+    }
+
+    private void RecomputeDirty(FocusDetail detail)
+    {
+        _dirty = TitleBox.Text != detail.Title
+            || WorkedBox.Text != detail.LastWorkedOn
+            || DecisionBox.Text != detail.LastDecision
+            || NextBox.Text != detail.NextStep
+            || SummaryBox.Text != detail.Summary
+            || OutcomeBox.Text != detail.IntendedOutcome;
+        if (!_dirty)
+        {
+            SetStatus("");
+        }
     }
 
     public string? CurrentTitle => _current?.Title;
@@ -94,6 +131,40 @@ public sealed partial class FocusPanel : UserControl
             }
         }
         _populatedId = detail.Id;
+
+        if (isNewIdea)
+        {
+            OfferRecoveryDraft(detail);
+        }
+    }
+
+    /// <summary>Drafts are offered, never applied silently over committed data (interaction brief §5).</summary>
+    private void OfferRecoveryDraft(FocusDetail detail)
+    {
+        DraftBar.IsOpen = false;
+        if (_shell?.Model?.RecoveryDrafts.TryLoad(detail.Id) is not { } saved)
+        {
+            return;
+        }
+        var restore = new Button { Content = "Restore draft" };
+        restore.Click += (_, _) =>
+        {
+            var draft = saved.Draft;
+            _populating = true;
+            TitleBox.Text = draft.Title ?? TitleBox.Text;
+            SummaryBox.Text = draft.Summary ?? SummaryBox.Text;
+            OutcomeBox.Text = draft.IntendedOutcome ?? OutcomeBox.Text;
+            WorkedBox.Text = draft.LastWorkedOn ?? WorkedBox.Text;
+            DecisionBox.Text = draft.LastDecision ?? DecisionBox.Text;
+            NextBox.Text = draft.NextStep ?? NextBox.Text;
+            _populating = false;
+            _dirty = true;
+            SetStatus("Draft restored — not yet saved");
+            DraftBar.IsOpen = false;
+        };
+        DraftBar.ActionButton = restore;
+        DraftBar.CloseButtonClick += (_, _) => _shell?.Model?.RecoveryDrafts.Delete(detail.Id);
+        DraftBar.IsOpen = true;
     }
 
     private void SetStatus(string text) => StatusText.Text = text;
@@ -137,26 +208,59 @@ public sealed partial class FocusPanel : UserControl
         _dirty = false;
         _debounce?.Stop();
         SetStatus("Saving…");
+        var edit = new ContinuityEdit(
+            Title: TitleBox.Text,
+            Summary: SummaryBox.Text,
+            IntendedOutcome: OutcomeBox.Text,
+            LastWorkedOn: WorkedBox.Text,
+            LastDecision: DecisionBox.Text,
+            NextStep: NextBox.Text);
         try
         {
-            await model.SaveContinuityAsync(detail.Id, detail.Revision, new ContinuityEdit(
-                Title: TitleBox.Text,
-                Summary: SummaryBox.Text,
-                IntendedOutcome: OutcomeBox.Text,
-                LastWorkedOn: WorkedBox.Text,
-                LastDecision: DecisionBox.Text,
-                NextStep: NextBox.Text));
+            await model.SaveContinuityAsync(detail.Id, detail.Revision, edit);
             SetStatus("Saved");
+            model.RecoveryDrafts.Delete(detail.Id);
         }
         catch (IdeaBoard.Application.Ports.RevisionConflictException)
         {
-            SetStatus("Changed elsewhere — reloaded latest.");
+            await HandleConflictAsync(model, detail, edit);
         }
         catch (Exception ex)
         {
             _dirty = true; // keep the draft; stay retryable
-            SetStatus($"Save failed — {ex.Message}");
+            model.RecoveryDrafts.Save(detail.Id, edit, detail.Revision);
+            SetStatus($"Save failed — draft kept. {ex.Message}");
         }
+    }
+
+    /// <summary>Conflict never overwrites silently: the user chooses Reload or Keep (interaction brief §10.4).</summary>
+    private async Task HandleConflictAsync(MainModel model, FocusDetail detail, ContinuityEdit edit)
+    {
+        model.RecoveryDrafts.Save(detail.Id, edit, detail.Revision);
+        var dialog = new ContentDialog
+        {
+            Title = "This idea changed elsewhere",
+            Content = "Your draft and the stored idea no longer match. Keep your draft as the newest revision, or reload the stored version? Your draft is also kept in Recovery either way.",
+            PrimaryButtonText = "Keep my draft",
+            CloseButtonText = "Reload latest",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+        };
+        var choice = await dialog.ShowAsync();
+        if (choice == ContentDialogResult.Primary)
+        {
+            var fresh = await model.Projections.BuildFocusAsync(detail.Id, CancellationToken.None);
+            if (fresh is not null)
+            {
+                await model.SaveContinuityAsync(detail.Id, fresh.Revision, edit);
+                SetStatus("Saved your draft as the newest revision");
+                model.RecoveryDrafts.Delete(detail.Id);
+                return;
+            }
+        }
+        _dirty = false;
+        SetStatus("Reloaded the stored version — your draft is in Recovery");
+        model.Refresh.Bump();
     }
 
     // ----- Stage and direction (same commands as every other entry point) -----
