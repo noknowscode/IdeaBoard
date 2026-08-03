@@ -9,4 +9,6 @@ global using IdeaBoard.App.Presentation;
 global using IdeaBoard.App.Services.Endpoints;
 global using Uno.Extensions.Http.Kiota;
 global using ApplicationExecutionState = Windows.ApplicationModel.Activation.ApplicationExecutionState;
+// The IdeaBoard.Application project namespace shadows the XAML Application type; use XamlApplication instead.
+global using XamlApplication = Microsoft.UI.Xaml.Application;
 [assembly: Uno.Extensions.Reactive.Config.BindableGenerationTool(3)]

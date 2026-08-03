@@ -1,30 +1,96 @@
-﻿<Page x:Class="IdeaBoard.App.Presentation.MainPage"
+<Page x:Class="IdeaBoard.App.Presentation.MainPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:local="using:IdeaBoard.App.Presentation"
-      xmlns:uen="using:Uno.Extensions.Navigation.UI"
-      xmlns:utu="using:Uno.Toolkit.UI"
-      xmlns:um="using:Uno.Material"
       NavigationCacheMode="Required"
-      Background="{ThemeResource BackgroundBrush}">
-  <ScrollViewer IsTabStop="True">
-    <Grid utu:SafeArea.Insets="VisibleBounds">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition />
-      </Grid.RowDefinitions>
-      <utu:NavigationBar Content="{Binding Title}" />
+      Background="{StaticResource IdeaBoard.Canvas.Brush}">
 
-      <StackPanel Grid.Row="1"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Spacing="16">
-        <TextBox Text="{Binding Name, Mode=TwoWay}"
-            PlaceholderText="Enter your name:" />
-        <Button Content="Go to Second Page"
-            AutomationProperties.AutomationId="SecondPageButton"
-            Command="{Binding GoToSecond}" />
-      </StackPanel>
+  <Grid>
+    <Grid RowDefinitions="Auto,*">
+
+      <!-- Top bar (design brief §7): identity, view switcher, project selector, filters, search, capture -->
+      <Grid Grid.Row="0"
+            Background="{StaticResource IdeaBoard.CanvasRaised.Brush}"
+            BorderBrush="{StaticResource IdeaBoard.Border.Brush}"
+            BorderThickness="0,0,0,1"
+            Padding="20,10"
+            ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto"
+            ColumnSpacing="16">
+
+        <TextBlock Grid.Column="0"
+                   Text="Idea Board"
+                   Style="{StaticResource TitleMedium}"
+                   Foreground="{StaticResource IdeaBoard.Ink.Brush}"
+                   VerticalAlignment="Center" />
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <ToggleButton x:Name="BoardTab" Content="Board" IsChecked="True" Click="OnViewTabClick" AutomationProperties.Name="Board view" />
+          <ToggleButton x:Name="MapTab" Content="Map" Click="OnViewTabClick" AutomationProperties.Name="Map view" />
+          <ToggleButton x:Name="TimelineTab" Content="Timeline" Click="OnViewTabClick" AutomationProperties.Name="Timeline view" />
+        </StackPanel>
+
+        <ComboBox x:Name="ProjectPicker"
+                  Grid.Column="2"
+                  MinWidth="200"
+                  VerticalAlignment="Center"
+                  Visibility="Collapsed"
+                  SelectionChanged="OnProjectSelected"
+                  AutomationProperties.Name="Project" />
+
+        <StackPanel x:Name="FilterBar" Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <ToggleButton x:Name="FilterActive" Content="Active" IsChecked="True" Click="OnFilterClick" AutomationProperties.Name="Show Active" />
+          <ToggleButton x:Name="FilterPaused" Content="Paused" IsChecked="True" Click="OnFilterClick" AutomationProperties.Name="Show Paused" />
+          <ToggleButton x:Name="FilterDormant" Content="Dormant" IsChecked="True" Click="OnFilterClick" AutomationProperties.Name="Show Dormant" />
+          <ToggleButton x:Name="FilterCompleted" Content="Completed" IsChecked="True" Click="OnFilterClick" AutomationProperties.Name="Show Completed" />
+        </StackPanel>
+
+        <TextBox x:Name="SearchBox"
+                 Grid.Column="5"
+                 MinWidth="180"
+                 VerticalAlignment="Center"
+                 PlaceholderText="Search ideas  (Ctrl+K)"
+                 TextChanged="OnSearchChanged"
+                 AutomationProperties.Name="Search ideas" />
+
+        <Button Grid.Column="6"
+                Content="New idea"
+                Style="{StaticResource FilledButtonStyle}"
+                Click="OnNewIdeaClick"
+                AutomationProperties.Name="New idea (Control N)" />
+      </Grid>
+
+      <!-- Primary content: Board, Map, and Timeline are modes within the shell, not separate pages -->
+      <Grid Grid.Row="1">
+        <local:StageBoardView x:Name="BoardView" />
+        <local:ProjectMapView x:Name="MapView" Visibility="Collapsed" />
+        <local:TimelineView x:Name="TimelineViewHost" Visibility="Collapsed" />
+      </Grid>
     </Grid>
-  </ScrollViewer>
+
+    <!-- Focus workspace: right-side overlay; scrim closes (interaction brief §9) -->
+    <Grid x:Name="FocusOverlay" Visibility="Collapsed">
+      <Rectangle Fill="{StaticResource IdeaBoard.Scrim.Brush}" Tapped="OnScrimTapped" />
+      <local:FocusPanel x:Name="Focus"
+                        HorizontalAlignment="Right"
+                        Width="580"
+                        Margin="0" />
+    </Grid>
+
+    <InfoBar x:Name="ErrorBar"
+             Severity="Error"
+             IsOpen="False"
+             VerticalAlignment="Bottom"
+             HorizontalAlignment="Center"
+             Margin="0,0,0,24" />
+  </Grid>
+
+  <Page.KeyboardAccelerators>
+    <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnCaptureAccelerator" />
+    <KeyboardAccelerator Key="K" Modifiers="Control" Invoked="OnSearchAccelerator" />
+    <KeyboardAccelerator Key="Number1" Modifiers="Control" Invoked="OnBoardAccelerator" />
+    <KeyboardAccelerator Key="Number2" Modifiers="Control" Invoked="OnMapAccelerator" />
+    <KeyboardAccelerator Key="Number3" Modifiers="Control" Invoked="OnTimelineAccelerator" />
+    <KeyboardAccelerator Key="B" Modifiers="Control,Shift" Invoked="OnBranchAccelerator" />
+    <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
+  </Page.KeyboardAccelerators>
 </Page>

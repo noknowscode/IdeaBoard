@@ -3,7 +3,7 @@ using Uno.Resizetizer;
 
 namespace IdeaBoard.App;
 
-public partial class App : Application
+public partial class App : XamlApplication
 {
     /// <summary>
     /// Initializes the singleton application object. This is the first line of authored code
@@ -74,8 +74,30 @@ public partial class App : Application
 })
                 .ConfigureServices((context, services) =>
                 {
-                    // TODO: Register your services
-                    //services.AddSingleton<IMyService, MyService>();
+                    services.AddSingleton<IdeaBoard.Domain.Primitives.IClock, IdeaBoard.Infrastructure.SystemClock>();
+                    services.AddSingleton<IdeaBoard.Domain.Primitives.IIdGenerator, IdeaBoard.Infrastructure.GuidGenerator>();
+                    services.AddSingleton(sp =>
+                    {
+                        var databasePath = Path.Combine(
+                            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                            "IdeaBoard", "database", "ideaboard.db");
+                        var database = new IdeaBoard.Infrastructure.Sqlite.SqliteDatabase(databasePath);
+                        database.Migrate();
+                        return database;
+                    });
+                    services.AddSingleton<IdeaBoard.Application.Ports.IIdeaRepository, IdeaBoard.Infrastructure.Sqlite.SqliteIdeaRepository>();
+                    services.AddSingleton<IdeaBoard.Domain.Events.MeaningfulEventFactory>();
+                    services.AddSingleton<IdeaBoard.Application.Ports.IDomainChangeNotifier, IdeaBoard.Application.Ports.DomainChangeNotifier>();
+                    services.AddSingleton(sp =>
+                    {
+                        var signal = new RefreshSignal();
+                        sp.GetRequiredService<IdeaBoard.Application.Ports.IDomainChangeNotifier>().Changed += _ => signal.Bump();
+                        return signal;
+                    });
+                    services.AddSingleton(new IdeaBoard.Domain.Policies.AttentionPolicy());
+                    services.AddSingleton<IdeaBoard.Application.Services.GraphLayoutService>();
+                    services.AddSingleton<ProjectionService>();
+                    services.AddSingleton<IdeaBoard.Application.Commands.IdeaCommandService>();
                 })
                 .UseNavigation(ReactiveViewModelMappings.ViewModelMappings, RegisterRoutes)
             );
@@ -93,8 +115,7 @@ public partial class App : Application
     {
         views.Register(
             new ViewMap(ViewModel: typeof(ShellModel)),
-            new ViewMap<MainPage, MainModel>(),
-            new DataViewMap<SecondPage, SecondModel, Entity>()
+            new ViewMap<MainPage, MainModel>()
         );
 
         routes.Register(
@@ -102,7 +123,6 @@ public partial class App : Application
                 Nested:
                 [
                     new ("Main", View: views.FindByViewModel<MainModel>(), IsDefault:true),
-                    new ("Second", View: views.FindByViewModel<SecondModel>()),
                 ]
             )
         );

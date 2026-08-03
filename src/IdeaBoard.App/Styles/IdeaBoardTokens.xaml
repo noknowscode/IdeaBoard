@@ -1,0 +1,72 @@
+<!--
+  Idea Board design tokens (03_DESIGN_BRIEF §4–6): "The Working Archive" warm-neutral palette.
+  Plain root-level dictionary (not theme dictionaries) per validated Uno Skia guidance;
+  dark theme variants are a deferred follow-up.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Foundation colors -->
+  <Color x:Key="IdeaBoard.Canvas.Color">#F5F3EE</Color>
+  <Color x:Key="IdeaBoard.CanvasRaised.Color">#F8F6F1</Color>
+  <Color x:Key="IdeaBoard.Surface.Color">#FFFDF9</Color>
+  <Color x:Key="IdeaBoard.SurfaceSubtle.Color">#ECE9E1</Color>
+  <Color x:Key="IdeaBoard.Ink.Color">#171815</Color>
+  <Color x:Key="IdeaBoard.InkSecondary.Color">#676961</Color>
+  <Color x:Key="IdeaBoard.InkMuted.Color">#77786F</Color>
+  <Color x:Key="IdeaBoard.Border.Color">#D8D4CA</Color>
+  <Color x:Key="IdeaBoard.BorderStrong.Color">#BEB9AE</Color>
+
+  <SolidColorBrush x:Key="IdeaBoard.Canvas.Brush" Color="{StaticResource IdeaBoard.Canvas.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.CanvasRaised.Brush" Color="{StaticResource IdeaBoard.CanvasRaised.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.Surface.Brush" Color="{StaticResource IdeaBoard.Surface.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.SurfaceSubtle.Brush" Color="{StaticResource IdeaBoard.SurfaceSubtle.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.Ink.Brush" Color="{StaticResource IdeaBoard.Ink.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.InkSecondary.Brush" Color="{StaticResource IdeaBoard.InkSecondary.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.InkMuted.Brush" Color="{StaticResource IdeaBoard.InkMuted.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.Border.Brush" Color="{StaticResource IdeaBoard.Border.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.BorderStrong.Brush" Color="{StaticResource IdeaBoard.BorderStrong.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.Scrim.Brush" Color="#52000000" />
+
+  <!-- Accent families: identify project families, never lifecycle success/failure -->
+  <Color x:Key="IdeaBoard.Accent.Blue.Color">#496F86</Color>
+  <Color x:Key="IdeaBoard.Accent.Rust.Color">#A75E45</Color>
+  <Color x:Key="IdeaBoard.Accent.Sage.Color">#6F8068</Color>
+  <Color x:Key="IdeaBoard.Accent.Sun.Color">#BD9344</Color>
+
+  <SolidColorBrush x:Key="IdeaBoard.Accent.Blue.Brush" Color="{StaticResource IdeaBoard.Accent.Blue.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.Accent.Rust.Brush" Color="{StaticResource IdeaBoard.Accent.Rust.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.Accent.Sage.Brush" Color="{StaticResource IdeaBoard.Accent.Sage.Color}" />
+  <SolidColorBrush x:Key="IdeaBoard.Accent.Sun.Brush" Color="{StaticResource IdeaBoard.Accent.Sun.Color}" />
+
+  <!-- Semantic status (combined with labels/shape, never color alone) -->
+  <SolidColorBrush x:Key="IdeaBoard.Success.Brush" Color="#4C7A48" />
+  <SolidColorBrush x:Key="IdeaBoard.Warning.Brush" Color="#9A6B1F" />
+  <SolidColorBrush x:Key="IdeaBoard.Error.Brush" Color="#A03B2E" />
+
+  <!-- Shape -->
+  <CornerRadius x:Key="IdeaBoard.RadiusSmall">6</CornerRadius>
+  <CornerRadius x:Key="IdeaBoard.RadiusMedium">10</CornerRadius>
+  <CornerRadius x:Key="IdeaBoard.RadiusLarge">14</CornerRadius>
+  <CornerRadius x:Key="IdeaBoard.RadiusXLarge">20</CornerRadius>
+
+  <!-- Card and lane styles -->
+  <Style x:Key="IdeaBoard.CardBorderStyle" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource IdeaBoard.Surface.Brush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource IdeaBoard.Border.Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource IdeaBoard.RadiusLarge}" />
+  </Style>
+
+  <Style x:Key="IdeaBoard.LaneWellStyle" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource IdeaBoard.SurfaceSubtle.Brush}" />
+    <Setter Property="CornerRadius" Value="{StaticResource IdeaBoard.RadiusLarge}" />
+  </Style>
+
+  <Style x:Key="IdeaBoard.ChipBorderStyle" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource IdeaBoard.SurfaceSubtle.Brush}" />
+    <Setter Property="CornerRadius" Value="{StaticResource IdeaBoard.RadiusSmall}" />
+    <Setter Property="Padding" Value="8,2" />
+  </Style>
+</ResourceDictionary>
