@@ -201,11 +201,25 @@ public sealed partial class ProjectMapView : UserControl
         var accent = AccentBrushes.For(node.AccentKey);
         var stack = new StackPanel { Spacing = 6 };
 
-        stack.Children.Add(new TextBlock
+        // Stage eyebrow left, project-family dot right — same language as a board card.
+        var header = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(), new ColumnDefinition { Width = GridLength.Auto } },
+        };
+        header.Children.Add(WithColumn(new TextBlock
         {
             Text = node.StageEyebrow,
             Style = (Style)XamlApplication.Current.Resources["IdeaBoard.Eyebrow"],
-        });
+            VerticalAlignment = VerticalAlignment.Center,
+        }, 0));
+        header.Children.Add(WithColumn(new Ellipse
+        {
+            Width = 7,
+            Height = 7,
+            Fill = accent,
+            VerticalAlignment = VerticalAlignment.Center,
+        }, 1));
+        stack.Children.Add(header);
         stack.Children.Add(new TextBlock
         {
             Text = node.Title,
@@ -249,15 +263,7 @@ public sealed partial class ProjectMapView : UserControl
             CornerRadius = (CornerRadius)XamlApplication.Current.Resources["IdeaBoard.RadiusLarge"],
             // Rejected directions recede but stay legible — never disabled-looking.
             Opacity = node.Direction == DirectionState.Rejected ? 0.6 : 1,
-            Child = new Grid
-            {
-                ColumnDefinitions = { new ColumnDefinition { Width = new GridLength(3) }, new ColumnDefinition() },
-                Children =
-                {
-                    WithColumn(new Border { Background = accent, CornerRadius = new CornerRadius(14, 0, 0, 14) }, 0),
-                    WithColumn(new Border { Padding = new Thickness(13, 11, 13, 11), Child = stack }, 1),
-                },
-            },
+            Child = new Border { Padding = new Thickness(15, 12, 15, 12), Child = stack },
         };
         var button = new Button
         {

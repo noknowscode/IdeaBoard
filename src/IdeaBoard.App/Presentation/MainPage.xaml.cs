@@ -20,7 +20,7 @@ public sealed partial class MainPage : Page
     private readonly SessionStateService _session = new();
     private DispatcherTimer? _undoTimer;
     private bool _sessionRestored;
-    private string _resumeHeadline = "Where you left off.";
+    private string _resumeHeadline = "";
     private string _resumeDetail = "";
 
     public MainPage()

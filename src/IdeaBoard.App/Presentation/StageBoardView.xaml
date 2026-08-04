@@ -73,14 +73,8 @@
                                         DragStarting="OnCardDragStarting"
                                         AutomationProperties.Name="{Binding Title}">
                                   <Border Style="{StaticResource IdeaBoard.CardBorderStyle}">
-                                    <Grid ColumnDefinitions="3,*">
-
-                                      <!-- Project accent edge: which idea family this belongs to -->
-                                      <Border Grid.Column="0"
-                                              Background="{Binding AccentKey, Converter={StaticResource AccentBrush}}"
-                                              CornerRadius="14,0,0,14" />
-
-                                      <StackPanel Grid.Column="1" Spacing="7" Padding="14,12,14,12">
+                                    <Grid>
+                                      <StackPanel Spacing="7" Padding="16,13,16,13">
                                         <Grid ColumnDefinitions="*,Auto">
                                           <TextBlock Grid.Column="0" Text="{Binding StateEyebrow}"
                                                      Style="{StaticResource IdeaBoard.Eyebrow}"

@@ -459,13 +459,15 @@ public sealed class ProjectionService(
                  .FirstOrDefault()
             ?? ideas.OrderByDescending(i => i.UpdatedAt).First();
 
+        // The headline is the work itself. Naming the idea beats any standing phrase about resuming.
+        var context = $"{resume.Stage} · {RelativeLabel(resume.LastMeaningfulActivityAt)}";
         var detail = resume.NextStep.Length > 0
-            ? $"{resume.Title} — {resume.NextStep}"
+            ? $"{context}\nNext: {resume.NextStep}"
             : resume.LastWorkedOn.Length > 0
-                ? $"{resume.Title} — {resume.LastWorkedOn}"
-                : $"{resume.Title} — no next step recorded yet. Open it to write one.";
+                ? $"{context}\nLast: {resume.LastWorkedOn}"
+                : $"{context}\nNo next step recorded yet. Open it to write one.";
 
-        return new ShellSnapshot(projects, "Where you left off.", detail, HasIdeas: true);
+        return new ShellSnapshot(projects, resume.Title, detail, HasIdeas: true);
     }
 
     // ---------- Projects ----------
