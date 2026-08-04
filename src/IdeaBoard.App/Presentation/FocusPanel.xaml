@@ -197,10 +197,13 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <TextBox x:Name="NewUrlBox" Grid.Column="0" PlaceholderText="https://…"
                        AutomationProperties.Name="New reference link" />
               <Button Grid.Column="1" Content="Add link" Style="{StaticResource OutlinedButtonStyle}" Click="OnAddReferenceClick" />
+              <Button Grid.Column="2" Content="Add image…" Style="{StaticResource OutlinedButtonStyle}"
+                      Click="OnAddImageClick"
+                      AutomationProperties.Name="Add an image from disk. The first image becomes the card preview." />
             </Grid>
           </StackPanel>
 

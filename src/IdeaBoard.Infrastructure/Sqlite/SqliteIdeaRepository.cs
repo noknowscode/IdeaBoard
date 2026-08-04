@@ -95,6 +95,25 @@ public sealed class SqliteIdeaRepository(SqliteDatabase database) : IIdeaReposit
         return await ReadListAsync(command, MapReference, ct);
     }
 
+    public async Task<IReadOnlyDictionary<IdeaId, IdeaReference>> GetImagePreviewsAsync(CancellationToken ct = default)
+    {
+        using var connection = database.OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, idea_id, kind, display_name, url, managed_relative_path, external_path, media_type, added_at, availability
+            FROM idea_references
+            WHERE media_type LIKE 'image/%'
+            ORDER BY idea_id, added_at
+            """;
+        var previews = new Dictionary<IdeaId, IdeaReference>();
+        foreach (var reference in await ReadListAsync(command, MapReference, ct))
+        {
+            // Ordered by added_at, so the first row per idea is the earliest image.
+            previews.TryAdd(reference.IdeaId, reference);
+        }
+        return previews;
+    }
+
     public async Task<IReadOnlyList<IdeaNode>> SearchIdeasAsync(string text, int take, CancellationToken ct = default)
     {
         using var connection = database.OpenConnection();

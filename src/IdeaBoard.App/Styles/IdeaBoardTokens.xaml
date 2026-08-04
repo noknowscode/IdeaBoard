@@ -69,6 +69,16 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
+  <!-- The insight line: page-title scale, not display scale. It should read as a note to the
+       user, never compete with the board it sits above. -->
+  <Style x:Key="IdeaBoard.HeroLine" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="21" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LineHeight" Value="27" />
+    <Setter Property="Foreground" Value="{StaticResource IdeaBoard.Ink.Brush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
   <Style x:Key="IdeaBoard.Eyebrow" TargetType="TextBlock">
     <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="SemiBold" />

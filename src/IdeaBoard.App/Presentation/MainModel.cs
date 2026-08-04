@@ -237,6 +237,9 @@ public partial record MainModel(
     public async ValueTask CombineAsync(Guid sourceId, Guid destinationId, CombineOptions options, CancellationToken ct = default) =>
         await Commands.CombineAsync(new IdeaId(sourceId), new IdeaId(destinationId), options, ct);
 
+    public async ValueTask AddFileReferenceAsync(Guid ideaId, string path, string? displayName, CancellationToken ct = default) =>
+        await Commands.AddFileReferenceAsync(new IdeaId(ideaId), path, displayName, ct);
+
     public async ValueTask AddUrlReferenceAsync(Guid ideaId, string url, string? displayName, CancellationToken ct = default) =>
         await Commands.AddUrlReferenceAsync(new IdeaId(ideaId), url, displayName, ct);
 

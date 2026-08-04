@@ -24,6 +24,12 @@ public interface IIdeaRepository
     Task<IReadOnlyList<IdeaEvent>> GetEventsAsync(EventQuery query, CancellationToken ct = default);
     Task<IReadOnlyList<IdeaEvent>> GetEventsForIdeaAsync(IdeaId ideaId, int take, CancellationToken ct = default);
     Task<IReadOnlyList<IdeaReference>> GetReferencesAsync(IdeaId ideaId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The earliest image reference for every idea that has one, in a single query.
+    /// The board needs a preview per card, so this must never become a per-card lookup.
+    /// </summary>
+    Task<IReadOnlyDictionary<IdeaId, IdeaReference>> GetImagePreviewsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<IdeaNode>> SearchIdeasAsync(string text, int take, CancellationToken ct = default);
 
     // Atomic commands

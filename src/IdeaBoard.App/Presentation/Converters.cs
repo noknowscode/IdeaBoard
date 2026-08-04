@@ -35,6 +35,37 @@ public static class AccentBrushes
         (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources[$"IdeaBoard.Accent.{accentKey}.Brush"];
 }
 
+/// <summary>
+/// Builds a card thumbnail from a file URI, decoding at roughly the display width so a 4000px
+/// source never costs full-size memory on the board (arch brief §16: defer reference previews).
+/// </summary>
+public sealed partial class PreviewUriToThumbnailConverter : IValueConverter
+{
+    public int DecodeWidth { get; set; } = 320;
+
+    public object? Convert(object value, Type targetType, object parameter, string language)
+    {
+        if (value is not string { Length: > 0 } uri)
+        {
+            return null;
+        }
+        try
+        {
+            return new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(uri))
+            {
+                DecodePixelWidth = DecodeWidth,
+            };
+        }
+        catch
+        {
+            return null; // an unreadable image degrades to a text-only card
+        }
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotSupportedException();
+}
+
 public sealed partial class AccentKeyToBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language) =>

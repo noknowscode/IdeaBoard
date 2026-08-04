@@ -421,6 +421,56 @@ public sealed partial class FocusPanel : UserControl
         }
     }
 
+    /// <summary>
+    /// FileOpenPicker must run on the UI thread; MVUX commands may not be on it, so the picker is
+    /// marshalled through the DispatcherQueue and bridged back with a TaskCompletionSource.
+    /// </summary>
+    private async void OnAddImageClick(object sender, RoutedEventArgs e)
+    {
+        if (_current is not { } detail)
+        {
+            return;
+        }
+
+        var picked = new TaskCompletionSource<string?>();
+        var queued = DispatcherQueue.TryEnqueue(async () =>
+        {
+            try
+            {
+                var picker = new Windows.Storage.Pickers.FileOpenPicker
+                {
+                    SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.PicturesLibrary,
+                };
+                foreach (var extension in new[] { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp" })
+                {
+                    picker.FileTypeFilter.Add(extension);
+                }
+                var file = await picker.PickSingleFileAsync();
+                picked.TrySetResult(file?.Path);
+            }
+            catch (Exception ex)
+            {
+                picked.TrySetException(ex);
+            }
+        });
+        if (!queued)
+        {
+            picked.TrySetResult(null);
+        }
+
+        try
+        {
+            if (await picked.Task is { Length: > 0 } path)
+            {
+                await GuardedAsync(async m => await m.AddFileReferenceAsync(detail.Id, path, null));
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Could not add that image — {ex.Message}");
+        }
+    }
+
     private async void OnAddReferenceClick(object sender, RoutedEventArgs e)
     {
         if (_current is { } detail && NewUrlBox.Text.Trim().Length > 0)

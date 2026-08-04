@@ -79,6 +79,8 @@ public sealed class ProjectionService(
         var (ideas, _, graph) = await LoadWorldAsync(ct);
         var now = clock.UtcNow;
         var childCounts = ideas.ToDictionary(i => i.Id, i => graph.ChildrenOf(i.Id).Count);
+        // One query for every card's preview; never a lookup per card.
+        var previews = await repository.GetImagePreviewsAsync(ct);
 
         bool MatchesSearch(IdeaNode i) =>
             string.IsNullOrWhiteSpace(search)
@@ -108,7 +110,7 @@ public sealed class ProjectionService(
                 .Where(v => v.Idea.Stage == def.Stage)
                 .OrderByDescending(v => v.Idea.LastMeaningfulActivityAt)
                 .ThenBy(v => v.Idea.CreatedAt)
-                .Select(v => BuildCard(v.Idea, v.Attention, graph, childCounts))
+                .Select(v => BuildCard(v.Idea, v.Attention, graph, childCounts, previews))
                 .ToList();
             return new BoardLane(def.Stage, def.Title, def.Meaning,
                 cards.Count == 0 ? "" : cards.Count.ToString(), def.AccentKey, cards, cards.Count == 0);
@@ -125,7 +127,12 @@ public sealed class ProjectionService(
             summary);
     }
 
-    private BoardCard BuildCard(IdeaNode idea, AttentionState attention, ProjectGraph graph, IReadOnlyDictionary<IdeaId, int> childCounts)
+    private BoardCard BuildCard(
+        IdeaNode idea,
+        AttentionState attention,
+        ProjectGraph graph,
+        IReadOnlyDictionary<IdeaId, int> childCounts,
+        IReadOnlyDictionary<IdeaId, IdeaReference> previews)
     {
         var isRoot = graph.IsRoot(idea.Id);
         var branchCount = childCounts.TryGetValue(idea.Id, out var c) ? c : 0;
@@ -144,6 +151,13 @@ public sealed class ProjectionService(
             ? branchCount == 1 ? "1 branch" : $"{branchCount} branches"
             : isRoot ? "Original idea" : "Branched idea";
 
+        // A preview only counts when the file is still there; a missing image must not break the card.
+        var preview = previews.TryGetValue(idea.Id, out var reference)
+                      && reference.ExternalPath is { Length: > 0 } path
+                      && File.Exists(path)
+            ? new Uri(path).AbsoluteUri
+            : "";
+
         return new BoardCard(
             idea.Id.Value,
             idea.Title,
@@ -157,6 +171,8 @@ public sealed class ProjectionService(
             idea.Direction.ToString(),
             ShowDirection: !isRoot && idea.Direction != DirectionState.Active,
             RelativeLabel(idea.UpdatedAt),
+            preview,
+            HasPreview: preview.Length > 0,
             lineage,
             HasBranches: branchCount > 0,
             AccentFor(graph.ResolveRoot(idea.Id)),

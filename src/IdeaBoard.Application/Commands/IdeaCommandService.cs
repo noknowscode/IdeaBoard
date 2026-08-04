@@ -386,6 +386,55 @@ public sealed class IdeaCommandService(
         return reference;
     }
 
+    private static readonly Dictionary<string, string> ImageMediaTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".png"] = "image/png",
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg",
+        [".gif"] = "image/gif",
+        [".webp"] = "image/webp",
+        [".bmp"] = "image/bmp",
+    };
+
+    /// <summary>
+    /// Links a file already on disk. The app never takes ownership of an external file and never
+    /// deletes it; if it moves, the reference reports Missing (arch brief §5.4).
+    /// </summary>
+    public async Task<IdeaReference> AddFileReferenceAsync(IdeaId ideaId, string path, string? displayName, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            throw new DomainRuleException("That file could not be found.");
+        }
+
+        var idea = await RequireIdeaAsync(ideaId, ct);
+        var now = clock.UtcNow;
+        var op = new OperationId(ids.NewGuid());
+        var graph = await LoadGraphAsync(ct);
+        var extension = Path.GetExtension(path);
+        ImageMediaTypes.TryGetValue(extension, out var mediaType);
+
+        var reference = new IdeaReference(
+            new ReferenceId(ids.NewGuid()),
+            ideaId,
+            ReferenceKind.ExternalFile,
+            string.IsNullOrWhiteSpace(displayName) ? Path.GetFileName(path) : displayName!.Trim(),
+            Url: null,
+            ManagedRelativePath: null,
+            ExternalPath: path,
+            mediaType,
+            now,
+            ReferenceAvailability.Available);
+
+        var updated = idea with { UpdatedAt = now, LastMeaningfulActivityAt = now, Revision = idea.Revision + 1 };
+        var evt = eventFactory.ReferenceAdded(idea, graph.ResolveRoot(ideaId), reference, op);
+        await repository.InsertReferenceAsync(reference, updated, idea.Revision, evt, ct);
+        undo.Push(Entry(op, $"Added “{reference.DisplayName}”", [idea], [(ideaId, updated.Revision)],
+            createdReferences: [reference.Id]));
+        notifier.Publish(new DomainChange(DomainChangeKind.ReferenceChanged, [ideaId], op));
+        return reference;
+    }
+
     public async Task RemoveReferenceAsync(IdeaId ideaId, ReferenceId referenceId, string displayName, CancellationToken ct = default)
     {
         var idea = await RequireIdeaAsync(ideaId, ct);

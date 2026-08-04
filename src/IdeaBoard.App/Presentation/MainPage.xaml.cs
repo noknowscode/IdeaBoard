@@ -100,6 +100,7 @@ public sealed partial class MainPage : Page
             return;
         }
         _initialized = true;
+        ChromeDate.Text = DateTimeOffset.Now.ToString("dddd, MMMM d");
         BoardView.Attach(this);
         MapView.Attach(this);
         TimelineViewHost.Attach(this);
@@ -371,12 +372,8 @@ public sealed partial class MainPage : Page
                 "CONTINUITY OVER ACTIVITY",
                 "How the ideas evolved",
                 "Only meaningful changes appear here. Typing and autosaving never create history."),
-            // The board hero is an observation about the current state, labelled by kind.
-            _ => (
-                $"{DateTimeOffset.Now:dddd, MMMM d}".ToUpperInvariant() +
-                    (_insightLabel.Length > 0 ? $"  ·  {_insightLabel}" : ""),
-                _insightHeadline,
-                _insightDetail),
+            // The board band is an observation about current state; the date lives in the chrome.
+            _ => (_insightLabel, _insightHeadline, _insightDetail),
         };
         HeroEyebrow.Text = eyebrow;
         HeroHeadline.Text = headline;

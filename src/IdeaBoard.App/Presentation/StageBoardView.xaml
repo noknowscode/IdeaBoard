@@ -8,6 +8,7 @@
     <local:BoolToVisibilityConverter x:Key="VisibleWhenTrue" />
     <local:StringToVisibilityConverter x:Key="VisibleWhenText" />
     <local:AccentKeyToBrushConverter x:Key="AccentBrush" />
+    <local:PreviewUriToThumbnailConverter x:Key="Thumbnail" DecodeWidth="320" />
   </UserControl.Resources>
 
   <mvux:FeedView Source="{Binding Board}">
@@ -73,7 +74,20 @@
                                         DragStarting="OnCardDragStarting"
                                         AutomationProperties.Name="{Binding Title}">
                                   <Border Style="{StaticResource IdeaBoard.CardBorderStyle}">
-                                    <Grid>
+                                    <StackPanel>
+
+                                      <!-- Banner: the work itself, for visual ideas. Absent cards are unchanged. -->
+                                      <Border Height="84"
+                                              CornerRadius="13,13,0,0"
+                                              Background="{StaticResource IdeaBoard.SurfaceSubtle.Brush}"
+                                              Visibility="{Binding HasPreview, Converter={StaticResource VisibleWhenTrue}}">
+                                        <Image Source="{Binding PreviewUri, Converter={StaticResource Thumbnail}}"
+                                               Stretch="UniformToFill"
+                                               HorizontalAlignment="Stretch"
+                                               VerticalAlignment="Center"
+                                               AutomationProperties.Name="Idea preview" />
+                                      </Border>
+
                                       <StackPanel Spacing="7" Padding="16,13,16,13">
                                         <Grid ColumnDefinitions="*,Auto">
                                           <TextBlock Grid.Column="0" Text="{Binding StateEyebrow}"
@@ -114,7 +128,7 @@
                                                      Style="{StaticResource IdeaBoard.Meta}" />
                                         </Grid>
                                       </StackPanel>
-                                    </Grid>
+                                    </StackPanel>
                                   </Border>
                                 </Button>
                               </DataTemplate>

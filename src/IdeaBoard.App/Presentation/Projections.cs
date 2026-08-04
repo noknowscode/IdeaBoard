@@ -18,6 +18,9 @@ public sealed partial record BoardCard(
     string DirectionLabel,
     bool ShowDirection,
     string UpdatedLabel,
+    /// <summary>file:// URI of the idea's first image reference, empty when it has none.</summary>
+    string PreviewUri,
+    bool HasPreview,
     /// <summary>Footer right: "Original idea", "Branched idea", or "N branches".</summary>
     string LineageLabel,
     bool HasBranches,

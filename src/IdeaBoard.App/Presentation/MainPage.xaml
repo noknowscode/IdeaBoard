@@ -30,12 +30,11 @@
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
           </Border>
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="Idea Board" FontSize="15" FontWeight="SemiBold"
-                       Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
-            <TextBlock Text="A quiet place for ideas in motion"
-                       Style="{StaticResource IdeaBoard.Meta}" />
-          </StackPanel>
+          <!-- The date carries the chrome; the product name lives in the window title, not a banner -->
+          <TextBlock x:Name="ChromeDate"
+                     VerticalAlignment="Center"
+                     FontSize="14.5" FontWeight="SemiBold"
+                     Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
         </StackPanel>
 
         <Border Grid.Column="1"
@@ -67,19 +66,21 @@
         </StackPanel>
       </Grid>
 
-      <!-- Editorial hero: eyebrow, headline, right-aligned dek -->
-      <Grid Grid.Row="1" Padding="24,26,24,20" ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0" Spacing="6" MaxWidth="720" HorizontalAlignment="Left">
+      <!-- Insight band. Quiet by design: it informs, it never announces. -->
+      <Grid Grid.Row="1" Padding="24,16,24,14" ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Spacing="3" MaxWidth="760"
+                    HorizontalAlignment="Left" VerticalAlignment="Center">
           <TextBlock x:Name="HeroEyebrow" Style="{StaticResource IdeaBoard.Eyebrow}" />
-          <TextBlock x:Name="HeroHeadline" Style="{StaticResource IdeaBoard.Display}" MaxLines="2" TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="HeroHeadline" Style="{StaticResource IdeaBoard.HeroLine}"
+                     MaxLines="2" TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <TextBlock x:Name="HeroDek"
                    Grid.Column="1"
                    Style="{StaticResource IdeaBoard.Body}"
                    MaxWidth="330"
                    TextAlignment="Right"
-                   VerticalAlignment="Bottom"
-                   Margin="24,0,0,4" />
+                   VerticalAlignment="Center"
+                   Margin="24,0,0,0" />
       </Grid>
 
       <!-- Board, Map, and Timeline are modes within the shell, not separate pages -->
