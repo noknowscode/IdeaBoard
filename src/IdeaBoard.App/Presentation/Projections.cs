@@ -136,11 +136,14 @@ public sealed record ProjectChoice(Guid RootId, bool IsAll, string Label)
 }
 
 /// <summary>
-/// Shell-level state built in one pass: the project list plus the resume line.
-/// The board hero answers "where did I leave off" from real activity rather than a fixed slogan.
+/// Shell-level state built in one pass: the project list plus the board hero insight.
+/// The insight is observed from committed state — it never generates or infers content
+/// the user did not write (interaction brief §9.3 forbids generated summaries).
 /// </summary>
 public sealed record ShellSnapshot(
     IReadOnlyList<ProjectChoice> Projects,
-    string ResumeHeadline,
-    string ResumeDetail,
+    /// <summary>Short eyebrow naming the kind of observation, e.g. GONE QUIET.</summary>
+    string InsightLabel,
+    string Headline,
+    string Detail,
     bool HasIdeas);

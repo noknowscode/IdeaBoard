@@ -443,31 +443,113 @@ public sealed class ProjectionService(
                 branchCount == 0 ? root.Title : $"{root.Title} ({branchCount} branches)"));
         }
 
+        var (label, headline, detail) = BuildInsight(ideas, graph);
+        return new ShellSnapshot(projects, label, headline, detail, ideas.Count > 0);
+    }
+
+    /// <summary>
+    /// Picks the single most useful observation about the board right now, as a rule ladder in
+    /// priority order — the first rule that matches wins. Every line is derived from committed
+    /// state, so the hero can always be traced back to something the user actually did.
+    ///
+    /// Where several ideas satisfy the same rule, the one named rotates by day so the hero stays
+    /// varied without ever hiding a more urgent observation behind a less urgent one.
+    /// </summary>
+    private (string Label, string Headline, string Detail) BuildInsight(
+        IReadOnlyList<IdeaNode> ideas, ProjectGraph graph)
+    {
+        var now = clock.UtcNow;
+        var rotation = now.ToLocalTime().DayOfYear;
+
+        T Rotate<T>(IReadOnlyList<T> candidates) => candidates[rotation % candidates.Count];
+        int DaysQuiet(IdeaNode i) => (int)(now - i.LastMeaningfulActivityAt).TotalDays;
+
+        // 1 · Nothing to observe yet.
         if (ideas.Count == 0)
         {
-            return new ShellSnapshot(projects,
+            return ("FIRST IDEA",
                 "Nothing captured yet.",
-                "Start with the half-formed one. It does not have to make sense yet.",
-                HasIdeas: false);
+                "Start with the half-formed one. It does not have to make sense yet.");
         }
 
-        // Prefer something still in motion; fall back to the newest touch when everything is finished.
-        var resume =
-            ideas.Where(i => i.Stage is not (IdeaStage.Completed or IdeaStage.Paused))
-                 .OrderByDescending(i => i.LastMeaningfulActivityAt)
-                 .ThenByDescending(i => i.UpdatedAt)
-                 .FirstOrDefault()
-            ?? ideas.OrderByDescending(i => i.UpdatedAt).First();
+        var live = ideas.Where(i => i.Stage is not IdeaStage.Completed).ToList();
 
-        // The headline is the work itself. Naming the idea beats any standing phrase about resuming.
-        var context = $"{resume.Stage} · {RelativeLabel(resume.LastMeaningfulActivityAt)}";
-        var detail = resume.NextStep.Length > 0
-            ? $"{context}\nNext: {resume.NextStep}"
-            : resume.LastWorkedOn.Length > 0
-                ? $"{context}\nLast: {resume.LastWorkedOn}"
-                : $"{context}\nNo next step recorded yet. Open it to write one.";
+        // 2 · Everything reached a conclusion.
+        if (live.Count == 0)
+        {
+            return ("ALL CLEAR",
+                "Everything here is finished.",
+                $"{ideas.Count} completed ideas, nothing waiting. Capture the next one when it arrives.");
+        }
 
-        return new ShellSnapshot(projects, resume.Title, detail, HasIdeas: true);
+        // 3 · Dormancy is the product's core signal, so it outranks everything else.
+        var dormant = live
+            .Where(i => attentionPolicy.Derive(i, now) == AttentionState.Dormant)
+            .OrderBy(i => i.LastMeaningfulActivityAt)
+            .ToList();
+        if (dormant.Count > 0)
+        {
+            var oldest = dormant[0];
+            return dormant.Count == 1
+                ? ("GONE QUIET",
+                   $"{oldest.Title} has been quiet for {DaysQuiet(oldest)} days.",
+                   $"It stopped in {oldest.Stage}. Open it to record where it left off, or pause it on purpose.")
+                : ("GONE QUIET",
+                   $"{dormant.Count} ideas have gone quiet.",
+                   $"The longest is {oldest.Title}, untouched for {DaysQuiet(oldest)} days. Opening one and writing a next step is usually enough.");
+        }
+
+        // 4 · An idea with no next step is the hardest kind to come back to.
+        var adrift = live
+            .Where(i => i.Stage != IdeaStage.Paused && i.NextStep.Length == 0)
+            .OrderByDescending(i => i.LastMeaningfulActivityAt)
+            .ToList();
+        if (adrift.Count > 0)
+        {
+            var target = Rotate(adrift);
+            return ("NEEDS A NEXT STEP",
+                $"{target.Title} has no next step.",
+                $"{target.Stage} · {RelativeLabel(target.LastMeaningfulActivityAt)}. Write the smallest useful move while the context is still fresh.");
+        }
+
+        // 5 · A project where every branch is still a candidate has an unmade decision in it.
+        var undecided = ideas
+            .Where(i => graph.IsRoot(i.Id))
+            .Select(root => (Root: root, Children: graph.ChildrenOf(root.Id)
+                .Select(id => ideas.FirstOrDefault(x => x.Id == id))
+                .Where(x => x is not null)
+                .Select(x => x!)
+                .ToList()))
+            .Where(p => p.Children.Count >= 2
+                        && p.Children.All(c => c.Direction == DirectionState.Candidate))
+            .ToList();
+        if (undecided.Count > 0)
+        {
+            var (root, children) = Rotate(undecided);
+            return ("OPEN DECISION",
+                $"{children.Count} directions are still candidates.",
+                $"All of them sit under {root.Title}. Making one active makes the lineage easier to read.");
+        }
+
+        // 6 · Paused work is deliberate, but it should not be forgotten either.
+        var paused = live.Where(i => i.Stage == IdeaStage.Paused).ToList();
+        if (paused.Count > 0)
+        {
+            var target = Rotate(paused);
+            var was = target.PreviousActiveStage is { } prev ? $"It was in {prev}." : "";
+            return ("STILL PAUSED",
+                $"{target.Title} has been paused since {RelativeLabel(target.LastMeaningfulActivityAt)}.",
+                $"{was} Resume it, or leave it resting — both are decisions.".Trim());
+        }
+
+        // 7 · Healthy board: the guidance is simply the next move, stated as the action.
+        var current = live
+            .OrderByDescending(i => i.LastMeaningfulActivityAt)
+            .ThenByDescending(i => i.UpdatedAt)
+            .First();
+        return ("NEXT MOVE",
+            current.NextStep,
+            $"{current.Title} · {current.Stage} · {RelativeLabel(current.LastMeaningfulActivityAt)}");
     }
 
     // ---------- Projects ----------

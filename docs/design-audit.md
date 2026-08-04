@@ -10,6 +10,13 @@ No AI-generated tells remain. Checked specifically for: colored/highlighted left
 
 What makes it read as designed rather than templated: the editorial hero with asymmetric headline/dek, lanes with hairline rules instead of filled wells, a restrained two-channel colour system, and one filled action per view. The signature NEXT block is a real idea, not decoration.
 
+## Resolved since this audit was written
+
+- **C1 — contrast.** Ink tiers re-cut and re-measured: `Ink #1A1A18` (17.4 / 16.0 / 15.8), `InkSecondary #54544E` (7.6 / 7.0 / 6.9), `InkMuted #70706A` (4.98 / 4.57 / 4.52) against Surface / Canvas / SurfaceSubtle. All clear AA. `SurfaceSubtle` moved `#F3F1EB → #F5F4EF` so the NEXT block clears too. Hierarchy now comes from the gap between tiers rather than fading the quiet tier below legibility.
+- **M2 — timeline markers.** Each rail marker renders its event-kind glyph in a ringed node (✶ capture, → stage change, ⑂ branch, ◆ decision, ⇉ combine), so kinds are distinguishable in grayscale.
+
+Remaining open: C2, H1, H2, M1, M3–M6, L1–L4.
+
 ## Executive summary
 
 | Severity | Count |

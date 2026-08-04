@@ -20,8 +20,9 @@ public sealed partial class MainPage : Page
     private readonly SessionStateService _session = new();
     private DispatcherTimer? _undoTimer;
     private bool _sessionRestored;
-    private string _resumeHeadline = "";
-    private string _resumeDetail = "";
+    private string _insightLabel = "";
+    private string _insightHeadline = "";
+    private string _insightDetail = "";
 
     public MainPage()
     {
@@ -127,8 +128,9 @@ public sealed partial class MainPage : Page
                     shell.Projects.ToList().FindIndex(p => !p.IsAll && p.RootId == selected));
                 _suppressProjectSelection = false;
 
-                _resumeHeadline = shell.ResumeHeadline;
-                _resumeDetail = shell.ResumeDetail;
+                _insightLabel = shell.InsightLabel;
+                _insightHeadline = shell.Headline;
+                _insightDetail = shell.Detail;
                 if (_currentView == ViewKind.Board)
                 {
                     ApplyHero(ViewKind.Board);
@@ -369,11 +371,12 @@ public sealed partial class MainPage : Page
                 "CONTINUITY OVER ACTIVITY",
                 "How the ideas evolved",
                 "Only meaningful changes appear here. Typing and autosaving never create history."),
-            // The board hero reports actual state instead of a slogan: what you were doing, and what is next.
+            // The board hero is an observation about the current state, labelled by kind.
             _ => (
-                DateTimeOffset.Now.ToString("dddd, MMMM d").ToUpperInvariant(),
-                _resumeHeadline,
-                _resumeDetail),
+                $"{DateTimeOffset.Now:dddd, MMMM d}".ToUpperInvariant() +
+                    (_insightLabel.Length > 0 ? $"  ·  {_insightLabel}" : ""),
+                _insightHeadline,
+                _insightDetail),
         };
         HeroEyebrow.Text = eyebrow;
         HeroHeadline.Text = headline;

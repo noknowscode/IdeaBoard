@@ -48,16 +48,26 @@
                       <!-- Event: rail dot on the left, card to the right -->
                       <Grid ColumnDefinitions="44,*"
                             Visibility="{Binding IsHeader, Converter={StaticResource VisibleWhenFalse}}">
-                        <!-- Continuous rail: the line runs the full row, the dot marks the event -->
-                        <Grid Grid.Column="0" Margin="0,22,0,0">
+                        <!-- Continuous rail. The marker is the event-kind glyph, so capture,
+                             decision, branch and combine stay distinct in grayscale. -->
+                        <Grid Grid.Column="0" Margin="0,18,0,0">
                           <Rectangle Width="1" Opacity="0.6"
                                      Fill="{StaticResource IdeaBoard.Border.Brush}"
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Stretch"
-                                     Margin="0,10,0,0" />
-                          <Ellipse Width="8" Height="8"
-                                   VerticalAlignment="Top" HorizontalAlignment="Center"
-                                   Fill="{StaticResource IdeaBoard.Accent.Sage.Brush}" />
+                                     Margin="0,22,0,0" />
+                          <Border Width="22" Height="22"
+                                  VerticalAlignment="Top" HorizontalAlignment="Center"
+                                  CornerRadius="11"
+                                  Background="{StaticResource IdeaBoard.Canvas.Brush}"
+                                  BorderBrush="{StaticResource IdeaBoard.Border.Brush}"
+                                  BorderThickness="1">
+                            <TextBlock Text="{Binding Glyph}"
+                                       FontSize="11"
+                                       Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                          </Border>
                         </Grid>
 
                         <Button Grid.Column="1"
