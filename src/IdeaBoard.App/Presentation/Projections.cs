@@ -8,14 +8,18 @@ public sealed partial record BoardCard(
     Guid Id,
     string Title,
     string Summary,
-    string ContinuityCue,
+    bool HasSummary,
+    /// <summary>Uppercase state eyebrow: DORMANT / ACTIVE / PAUSED / COMPLETED / REJECTED.</summary>
+    string StateEyebrow,
+    string NextText,
+    bool HasNext,
     string StageLabel,
     string AttentionLabel,
-    bool ShowAttention,
     string DirectionLabel,
     bool ShowDirection,
     string UpdatedLabel,
-    int BranchCount,
+    /// <summary>Footer right: "Original idea", "Branched idea", or "N branches".</summary>
+    string LineageLabel,
     bool HasBranches,
     string AccentKey,
     bool IsRoot,
@@ -26,6 +30,8 @@ public sealed record BoardLane(
     string Title,
     string Meaning,
     string CountLabel,
+    /// <summary>Stage spectrum colour for the dot beneath the lane rule (distinct from project accents).</summary>
+    string StageAccentKey,
     IReadOnlyList<BoardCard> Cards,
     bool IsEmpty);
 
@@ -74,6 +80,12 @@ public sealed partial record MapNodeItem(
     Guid Id,
     Guid ParentId,
     string Title,
+    string Summary,
+    bool HasSummary,
+    /// <summary>Uppercase stage eyebrow, e.g. PROTOTYPING.</summary>
+    string StageEyebrow,
+    /// <summary>Standing chip shown at the node foot: Active / Candidate / Rejected / Paused / Completed.</summary>
+    string StandingChip,
     string StageLabel,
     string DirectionLabel,
     bool ShowDirection,

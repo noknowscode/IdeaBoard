@@ -3,90 +3,92 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:IdeaBoard.App.Presentation">
 
-  <Grid RowDefinitions="Auto,*">
+  <Grid RowDefinitions="Auto,*" Padding="24,0,24,110">
 
-    <!-- Map toolbar -->
-    <Grid Grid.Row="0" Padding="24,10" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+    <!-- Quiet viewport controls; the graph is the subject, not the toolbar -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-        <Button Content="Fit" Click="OnFitClick" Style="{StaticResource OutlinedButtonStyle}"
-                AutomationProperties.Name="Fit map to project" />
-        <Button Content="−" Click="OnZoomOutClick" Style="{StaticResource OutlinedButtonStyle}"
-                AutomationProperties.Name="Zoom out" />
+        <Button x:Name="FitButton" Style="{StaticResource IdeaBoard.PillButton}" Content="Fit" Click="OnFitClick" AutomationProperties.Name="Fit map to project" />
+        <Button x:Name="ZoomOutButton" Style="{StaticResource IdeaBoard.PillButton}" Content="−" Click="OnZoomOutClick" AutomationProperties.Name="Zoom out" />
         <TextBlock x:Name="ZoomLabel" Text="100%" VerticalAlignment="Center"
-                   Style="{StaticResource LabelMedium}"
-                   Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}" />
-        <Button Content="+" Click="OnZoomInClick" Style="{StaticResource OutlinedButtonStyle}"
-                AutomationProperties.Name="Zoom in" />
+                   Style="{StaticResource IdeaBoard.Meta}" />
+        <Button x:Name="ZoomInButton" Style="{StaticResource IdeaBoard.PillButton}" Content="+" Click="OnZoomInClick" AutomationProperties.Name="Zoom in" />
       </StackPanel>
       <TextBlock x:Name="ContextLabel" Grid.Column="1"
-                 Style="{StaticResource LabelMedium}"
-                 Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
-                 VerticalAlignment="Center" />
-      <Button x:Name="ListToggle" Grid.Column="2" Content="Lineage list" Click="OnListToggleClick"
+                 Style="{StaticResource IdeaBoard.Meta}"
+                 VerticalAlignment="Center" Margin="14,0,0,0" />
+      <Button x:Name="ListToggle" Style="{StaticResource IdeaBoard.PillButton}" Grid.Column="2" Content="Lineage list" Click="OnListToggleClick"
               AutomationProperties.Name="Toggle lineage list" />
     </Grid>
 
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
-
-      <!-- Graph surface: XAML nodes on a scaled canvas; edges drawn as Paths -->
-      <ScrollViewer x:Name="MapScroller"
-                    Grid.Column="0"
-                    HorizontalScrollBarVisibility="Auto"
-                    HorizontalScrollMode="Enabled"
-                    VerticalScrollBarVisibility="Auto"
-                    VerticalScrollMode="Enabled"
-                    ZoomMode="Disabled">
-        <Border x:Name="CanvasHost" HorizontalAlignment="Left" VerticalAlignment="Top">
-          <Canvas x:Name="MapCanvas" RenderTransformOrigin="0,0">
-            <Canvas.RenderTransform>
-              <ScaleTransform x:Name="MapScale" ScaleX="1" ScaleY="1" />
-            </Canvas.RenderTransform>
-          </Canvas>
-        </Border>
-      </ScrollViewer>
-
-      <!-- Empty state -->
-      <StackPanel x:Name="EmptyState"
-                  Grid.Column="0"
-                  VerticalAlignment="Center"
-                  HorizontalAlignment="Center"
-                  Spacing="8"
-                  Visibility="Collapsed">
-        <TextBlock Text="Capture an idea to begin a project lineage."
-                   Style="{StaticResource BodyMedium}"
-                   Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}" />
-      </StackPanel>
-
-      <!-- Equivalent non-spatial lineage list (accessibility requirement, arch brief §17) -->
-      <Border x:Name="LineagePanel"
-              Grid.Column="1"
-              Width="300"
-              Visibility="Collapsed"
-              Background="{StaticResource IdeaBoard.CanvasRaised.Brush}"
-              BorderBrush="{StaticResource IdeaBoard.Border.Brush}"
-              BorderThickness="1,0,0,0"
-              Padding="12">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <ItemsControl x:Name="LineageList">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Button Style="{StaticResource TextButtonStyle}"
-                        Click="OnLineageItemClick"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Left"
-                        AutomationProperties.Name="{Binding Title}">
-                  <StackPanel>
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource LabelLarge}"
-                               Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
-                    <TextBlock Text="{Binding Meta}" Style="{StaticResource LabelSmall}"
-                               Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
-                  </StackPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+    <!-- Graph surface sits in its own quiet field, inset from the canvas -->
+    <Border Grid.Row="1"
+            Background="{StaticResource IdeaBoard.CanvasRaised.Brush}"
+            BorderBrush="{StaticResource IdeaBoard.Border.Brush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource IdeaBoard.RadiusXLarge}">
+      <Grid ColumnDefinitions="*,Auto">
+        <ScrollViewer x:Name="MapScroller"
+                      Grid.Column="0"
+                      HorizontalScrollBarVisibility="Auto"
+                      HorizontalScrollMode="Enabled"
+                      VerticalScrollBarVisibility="Auto"
+                      VerticalScrollMode="Enabled"
+                      ZoomMode="Disabled"
+                      Padding="8">
+          <Border x:Name="CanvasHost" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <Canvas x:Name="MapCanvas" RenderTransformOrigin="0,0">
+              <Canvas.RenderTransform>
+                <ScaleTransform x:Name="MapScale" ScaleX="1" ScaleY="1" />
+              </Canvas.RenderTransform>
+            </Canvas>
+          </Border>
         </ScrollViewer>
-      </Border>
-    </Grid>
+
+        <StackPanel x:Name="EmptyState"
+                    Grid.Column="0"
+                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Spacing="6" Visibility="Collapsed">
+          <TextBlock Text="No lineage yet."
+                     Style="{StaticResource IdeaBoard.CardTitle}" FontSize="17"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="Capture an idea to begin a project lineage."
+                     Style="{StaticResource IdeaBoard.Body}" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Every spatial action also exists here, in reading order -->
+        <Border x:Name="LineagePanel"
+                Grid.Column="1"
+                Width="290"
+                Visibility="Collapsed"
+                BorderBrush="{StaticResource IdeaBoard.Border.Brush}"
+                BorderThickness="1,0,0,0"
+                Padding="14">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="8">
+              <TextBlock Text="LINEAGE" Style="{StaticResource IdeaBoard.Eyebrow}" />
+              <ItemsControl x:Name="LineageList">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Click="OnLineageItemClick"
+                            Style="{StaticResource IdeaBoard.PlainButton}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            Padding="4,6"
+                            AutomationProperties.Name="{Binding Title}">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontSize="13"
+                                   Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
+                        <TextBlock Text="{Binding Meta}" Style="{StaticResource IdeaBoard.Meta}" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </Border>
   </Grid>
 </UserControl>

@@ -25,10 +25,10 @@ public sealed record GraphLayout(
 /// </summary>
 public sealed class GraphLayoutService
 {
-    public const double NodeWidth = 232;
-    public const double NodeHeight = 96;
-    public const double HorizontalGap = 96;
-    public const double VerticalGap = 20;
+    public const double NodeWidth = 236;
+    public const double NodeHeight = 178;
+    public const double HorizontalGap = 104;
+    public const double VerticalGap = 22;
     public const double FamilyGap = 56;
     public const double Padding = 32;
 

@@ -7,108 +7,175 @@
       Background="{StaticResource IdeaBoard.Canvas.Brush}">
 
   <Grid>
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
 
-      <!-- Top bar (design brief §7): identity, view switcher, project selector, filters, search, capture -->
+      <!-- Chrome: identity · segmented switcher · scope -->
       <Grid Grid.Row="0"
-            Background="{StaticResource IdeaBoard.CanvasRaised.Brush}"
+            Padding="24,16,24,14"
             BorderBrush="{StaticResource IdeaBoard.Border.Brush}"
             BorderThickness="0,0,0,1"
-            Padding="20,10"
-            ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto"
-            ColumnSpacing="16">
+            ColumnDefinitions="*,Auto,*">
 
-        <TextBlock Grid.Column="0"
-                   Text="Idea Board"
-                   Style="{StaticResource TitleMedium}"
-                   Foreground="{StaticResource IdeaBoard.Ink.Brush}"
-                   VerticalAlignment="Center" />
-
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <Button x:Name="BoardTab" Content="Board" Click="OnViewTabClick" AutomationProperties.Name="Board view" />
-          <Button x:Name="MapTab" Content="Map" Click="OnViewTabClick" AutomationProperties.Name="Map view" />
-          <Button x:Name="TimelineTab" Content="Timeline" Click="OnViewTabClick" AutomationProperties.Name="Timeline view" />
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Border Width="34" Height="34"
+                  CornerRadius="{StaticResource IdeaBoard.RadiusMedium}"
+                  Background="{StaticResource IdeaBoard.Accent.Ink.Brush}">
+            <!-- Two interlocking rings: an idea and the direction it grew into -->
+            <Grid>
+              <Ellipse Width="13" Height="13" Margin="-6,0,0,0"
+                       Stroke="White" StrokeThickness="1.4"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <Ellipse Width="13" Height="13" Margin="6,0,0,0"
+                       Stroke="White" StrokeThickness="1.4" Opacity="0.75"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Idea Board" FontSize="15" FontWeight="SemiBold"
+                       Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
+            <TextBlock Text="A quiet place for ideas in motion"
+                       Style="{StaticResource IdeaBoard.Meta}" />
+          </StackPanel>
         </StackPanel>
 
-        <ComboBox x:Name="ProjectPicker"
-                  Grid.Column="2"
-                  MinWidth="200"
-                  VerticalAlignment="Center"
-                  Visibility="Collapsed"
-                  SelectionChanged="OnProjectSelected"
-                  AutomationProperties.Name="Project" />
+        <Border Grid.Column="1"
+                Background="{StaticResource IdeaBoard.CanvasRaised.Brush}"
+                BorderBrush="{StaticResource IdeaBoard.Border.Brush}"
+                BorderThickness="1"
+                CornerRadius="22"
+                Padding="4"
+                VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button x:Name="BoardTab" Style="{StaticResource IdeaBoard.PillButton}" Content="Stage board" Click="OnViewTabClick"
+                    AutomationProperties.Name="Stage board view" />
+            <Button x:Name="MapTab" Style="{StaticResource IdeaBoard.PillButton}" Content="Idea map" Click="OnViewTabClick"
+                    AutomationProperties.Name="Idea map view" />
+            <Button x:Name="TimelineTab" Style="{StaticResource IdeaBoard.PillButton}" Content="Timeline" Click="OnViewTabClick"
+                    AutomationProperties.Name="Timeline view" />
+          </StackPanel>
+        </Border>
 
-        <StackPanel x:Name="FilterBar" Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <Button x:Name="FilterActive" Content="Active" Click="OnFilterClick" AutomationProperties.Name="Show Active" />
-          <Button x:Name="FilterPaused" Content="Paused" Click="OnFilterClick" AutomationProperties.Name="Show Paused" />
-          <Button x:Name="FilterDormant" Content="Dormant" Click="OnFilterClick" AutomationProperties.Name="Show Dormant" />
-          <Button x:Name="FilterCompleted" Content="Completed" Click="OnFilterClick" AutomationProperties.Name="Show Completed" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+                    HorizontalAlignment="Right" VerticalAlignment="Center">
+          <TextBox x:Name="SearchBox" MinWidth="150"
+                   PlaceholderText="Search"
+                   TextChanged="OnSearchChanged"
+                   AutomationProperties.Name="Search ideas" />
+          <ComboBox x:Name="ProjectPicker" MinWidth="150"
+                    SelectionChanged="OnProjectSelected"
+                    AutomationProperties.Name="Project scope" />
         </StackPanel>
-
-        <TextBox x:Name="SearchBox"
-                 Grid.Column="5"
-                 MinWidth="180"
-                 VerticalAlignment="Center"
-                 PlaceholderText="Search ideas  (Ctrl+K)"
-                 TextChanged="OnSearchChanged"
-                 AutomationProperties.Name="Search ideas" />
-
-        <Button Grid.Column="6"
-                Content="New idea"
-                Style="{StaticResource FilledButtonStyle}"
-                Click="OnNewIdeaClick"
-                AutomationProperties.Name="New idea (Control N)" />
       </Grid>
 
-      <!-- Primary content: Board, Map, and Timeline are modes within the shell, not separate pages -->
-      <Grid Grid.Row="1">
+      <!-- Editorial hero: eyebrow, headline, right-aligned dek -->
+      <Grid Grid.Row="1" Padding="24,26,24,20" ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Spacing="6" MaxWidth="720" HorizontalAlignment="Left">
+          <TextBlock x:Name="HeroEyebrow" Style="{StaticResource IdeaBoard.Eyebrow}" />
+          <TextBlock x:Name="HeroHeadline" Style="{StaticResource IdeaBoard.Display}" />
+        </StackPanel>
+        <TextBlock x:Name="HeroDek"
+                   Grid.Column="1"
+                   Style="{StaticResource IdeaBoard.Body}"
+                   MaxWidth="330"
+                   TextAlignment="Right"
+                   VerticalAlignment="Bottom"
+                   Margin="24,0,0,4" />
+      </Grid>
+
+      <!-- Board, Map, and Timeline are modes within the shell, not separate pages -->
+      <Grid Grid.Row="2">
         <local:StageBoardView x:Name="BoardView" />
         <local:ProjectMapView x:Name="MapView" Visibility="Collapsed" />
         <local:TimelineView x:Name="TimelineViewHost" Visibility="Collapsed" />
       </Grid>
     </Grid>
 
-    <!-- Focus workspace: right-side overlay; scrim closes (interaction brief §9) -->
+    <!-- Attention filters: kept quiet, above the capture pill -->
+    <Border x:Name="FilterBar"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            Margin="0,0,0,86"
+            Background="{StaticResource IdeaBoard.CanvasRaised.Brush}"
+            BorderBrush="{StaticResource IdeaBoard.Border.Brush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource IdeaBoard.RadiusPill}"
+            Padding="4">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <Button x:Name="FilterActive" Style="{StaticResource IdeaBoard.PillButton}" Content="Active" Click="OnFilterClick" AutomationProperties.Name="Show Active" />
+        <Button x:Name="FilterPaused" Style="{StaticResource IdeaBoard.PillButton}" Content="Paused" Click="OnFilterClick" AutomationProperties.Name="Show Paused" />
+        <Button x:Name="FilterDormant" Style="{StaticResource IdeaBoard.PillButton}" Content="Dormant" Click="OnFilterClick" AutomationProperties.Name="Show Dormant" />
+        <Button x:Name="FilterCompleted" Style="{StaticResource IdeaBoard.PillButton}" Content="Completed" Click="OnFilterClick" AutomationProperties.Name="Show Completed" />
+      </StackPanel>
+    </Border>
+
+    <!-- Floating capture affordance: the one always-available action -->
+    <Button x:Name="CapturePill" Style="{StaticResource IdeaBoard.PlainButton}"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            Margin="0,0,0,24"
+            Padding="0"
+            Background="Transparent"
+            BorderThickness="0"
+            Click="OnNewIdeaClick"
+            AutomationProperties.Name="Capture an idea. Control N.">
+      <Border Background="{StaticResource IdeaBoard.Surface.Brush}"
+              BorderBrush="{StaticResource IdeaBoard.Border.Brush}"
+              BorderThickness="1"
+              CornerRadius="28"
+              Padding="20,8,8,8">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Capture an idea" FontSize="13.5" FontWeight="SemiBold"
+                       Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
+            <TextBlock Text="No structure required" Style="{StaticResource IdeaBoard.Meta}" />
+          </StackPanel>
+          <Border Background="{StaticResource IdeaBoard.SurfaceSubtle.Brush}"
+                  CornerRadius="{StaticResource IdeaBoard.RadiusSmall}"
+                  Padding="7,2" VerticalAlignment="Center">
+            <TextBlock Text="N" Style="{StaticResource IdeaBoard.Meta}" />
+          </Border>
+          <Border Width="34" Height="34"
+                  CornerRadius="17"
+                  Background="{StaticResource IdeaBoard.Accent.Ink.Brush}">
+            <TextBlock Text="+" FontSize="19" Foreground="White"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </Button>
+
+    <!-- Focus workspace: right-side overlay; scrim closes -->
     <Grid x:Name="FocusOverlay" Visibility="Collapsed">
       <Rectangle Fill="{StaticResource IdeaBoard.Scrim.Brush}" Tapped="OnScrimTapped" />
-      <local:FocusPanel x:Name="Focus"
-                        HorizontalAlignment="Right"
-                        Width="580"
-                        Margin="0" />
+      <local:FocusPanel x:Name="Focus" HorizontalAlignment="Right" Width="580" />
     </Grid>
 
-    <!-- Command palette (Ctrl+K): navigation + actions through the same handlers as visible UI -->
+    <!-- Command palette (Ctrl+K) -->
     <Grid x:Name="PaletteOverlay" Visibility="Collapsed">
       <Rectangle Fill="{StaticResource IdeaBoard.Scrim.Brush}" Tapped="OnPaletteScrimTapped" />
-      <Border Width="660"
-              MaxHeight="440"
-              VerticalAlignment="Top"
-              Margin="0,110,0,0"
+      <Border Width="660" MaxHeight="440"
+              VerticalAlignment="Top" Margin="0,110,0,0"
               Background="{StaticResource IdeaBoard.Surface.Brush}"
               BorderBrush="{StaticResource IdeaBoard.BorderStrong.Brush}"
               BorderThickness="1"
               CornerRadius="{StaticResource IdeaBoard.RadiusXLarge}"
               Padding="12">
         <Grid RowDefinitions="Auto,*" RowSpacing="8">
-          <TextBox x:Name="PaletteBox"
-                   Grid.Row="0"
+          <TextBox x:Name="PaletteBox" Grid.Row="0"
                    PlaceholderText="Search ideas or type a command…"
                    TextChanged="OnPaletteTextChanged"
                    KeyDown="OnPaletteKeyDown"
                    AutomationProperties.Name="Command palette" />
-          <ListView x:Name="PaletteList"
-                    Grid.Row="1"
-                    SelectionMode="Single"
-                    IsItemClickEnabled="True"
-                    ItemClick="OnPaletteItemClick">
+          <ListView x:Name="PaletteList" Grid.Row="1"
+                    SelectionMode="Single" IsItemClickEnabled="True" ItemClick="OnPaletteItemClick">
             <ListView.ItemTemplate>
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,6">
                   <TextBlock Text="{Binding Glyph}" Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
-                  <TextBlock Text="{Binding Label}" Style="{StaticResource LabelLarge}"
+                  <TextBlock Text="{Binding Label}" FontSize="13.5"
                              Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
-                  <TextBlock Text="{Binding Meta}" Style="{StaticResource LabelSmall}"
-                             Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Meta}" Style="{StaticResource IdeaBoard.Meta}"
+                             VerticalAlignment="Center" />
                 </StackPanel>
               </DataTemplate>
             </ListView.ItemTemplate>
@@ -117,19 +184,11 @@
       </Border>
     </Grid>
 
-    <InfoBar x:Name="ErrorBar"
-             Severity="Error"
-             IsOpen="False"
-             VerticalAlignment="Bottom"
-             HorizontalAlignment="Center"
-             Margin="0,0,0,24" />
+    <InfoBar x:Name="ErrorBar" Severity="Error" IsOpen="False"
+             VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,100" />
 
-    <InfoBar x:Name="UndoBar"
-             Severity="Informational"
-             IsOpen="False"
-             VerticalAlignment="Bottom"
-             HorizontalAlignment="Center"
-             Margin="0,0,0,24" />
+    <InfoBar x:Name="UndoBar" Severity="Informational" IsOpen="False"
+             VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,100" />
   </Grid>
 
   <Page.KeyboardAccelerators>

@@ -108,6 +108,14 @@ public sealed partial class ProjectMapView : UserControl
             MapCanvas.Children.Add(path);
         }
 
+        // Connector endpoints: a hollow ring where a path arrives, a filled dot where one leaves.
+        var endpointStroke = Token("IdeaBoard.BorderStrong.Brush");
+        foreach (var edge in snapshot.Edges)
+        {
+            MapCanvas.Children.Add(Endpoint(edge.X1, edge.Y1, filled: true, endpointStroke));
+            MapCanvas.Children.Add(Endpoint(edge.X2, edge.Y2, filled: false, endpointStroke));
+        }
+
         _nodeButtons.Clear();
         foreach (var node in snapshot.Nodes)
         {
@@ -122,6 +130,25 @@ public sealed partial class ProjectMapView : UserControl
             _lastContext = snapshot.ContextLabel;
             DispatcherQueue.TryEnqueue(() => OnFitClick(this, new RoutedEventArgs()));
         }
+    }
+
+    private static Microsoft.UI.Xaml.Media.Brush Token(string key) =>
+        (Microsoft.UI.Xaml.Media.Brush)XamlApplication.Current.Resources[key];
+
+    private static Ellipse Endpoint(double x, double y, bool filled, Microsoft.UI.Xaml.Media.Brush stroke)
+    {
+        const double size = 7;
+        var dot = new Ellipse
+        {
+            Width = size,
+            Height = size,
+            Stroke = stroke,
+            StrokeThickness = 1.4,
+            Fill = filled ? stroke : Token("IdeaBoard.Surface.Brush"),
+        };
+        Canvas.SetLeft(dot, x - size / 2);
+        Canvas.SetTop(dot, y - size / 2);
+        return dot;
     }
 
     /// <summary>Keyboard traversal (interaction brief §17.3): Left parent, Right first child, Up/Down siblings, Home root.</summary>
@@ -172,38 +199,63 @@ public sealed partial class ProjectMapView : UserControl
     private Button BuildNode(MapNodeItem node)
     {
         var accent = AccentBrushes.For(node.AccentKey);
-        var title = new TextBlock
+        var stack = new StackPanel { Spacing = 6 };
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = node.StageEyebrow,
+            Style = (Style)XamlApplication.Current.Resources["IdeaBoard.Eyebrow"],
+        });
+        stack.Children.Add(new TextBlock
         {
             Text = node.Title,
-            TextWrapping = TextWrapping.Wrap,
+            Style = (Style)XamlApplication.Current.Resources["IdeaBoard.CardTitle"],
             MaxLines = 2,
-            Style = (Style)XamlApplication.Current.Resources["LabelLarge"],
-            Foreground = (Brush)XamlApplication.Current.Resources["IdeaBoard.Ink.Brush"],
-        };
-        var meta = new TextBlock
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        if (node.HasSummary)
         {
-            Text = node.ShowDirection ? $"{node.StageLabel} · {node.DirectionLabel}" : node.StageLabel,
-            Style = (Style)XamlApplication.Current.Resources["LabelSmall"],
-            Foreground = (Brush)XamlApplication.Current.Resources["IdeaBoard.InkMuted.Brush"],
-        };
+            stack.Children.Add(new TextBlock
+            {
+                Text = node.Summary,
+                Style = (Style)XamlApplication.Current.Resources["IdeaBoard.Body"],
+                MaxLines = 3,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+        }
+        stack.Children.Add(new Border
+        {
+            Background = Token("IdeaBoard.SurfaceSubtle.Brush"),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(8, 3, 8, 3),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 2, 0, 0),
+            Child = new TextBlock
+            {
+                Text = node.StandingChip,
+                Style = (Style)XamlApplication.Current.Resources["IdeaBoard.Meta"],
+                Foreground = Token("IdeaBoard.InkSecondary.Brush"),
+            },
+        });
+
         var content = new Border
         {
             Width = node.Width,
             Height = node.Height,
-            Background = (Brush)XamlApplication.Current.Resources["IdeaBoard.Surface.Brush"],
-            BorderBrush = node.IsRoot ? accent : (Brush)XamlApplication.Current.Resources["IdeaBoard.Border.Brush"],
-            BorderThickness = new Thickness(node.IsRoot ? 2 : 1),
+            Background = Token("IdeaBoard.Surface.Brush"),
+            // Every node keeps the same hairline; the accent edge and left-most position identify the root.
+            BorderBrush = Token("IdeaBoard.Border.Brush"),
+            BorderThickness = new Thickness(1),
             CornerRadius = (CornerRadius)XamlApplication.Current.Resources["IdeaBoard.RadiusLarge"],
-            Padding = new Thickness(10, 8, 10, 8),
-            Opacity = node.Direction == DirectionState.Rejected ? 0.55 : 1,
+            // Rejected directions recede but stay legible — never disabled-looking.
+            Opacity = node.Direction == DirectionState.Rejected ? 0.6 : 1,
             Child = new Grid
             {
-                ColumnSpacing = 8,
-                ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition() },
+                ColumnDefinitions = { new ColumnDefinition { Width = new GridLength(3) }, new ColumnDefinition() },
                 Children =
                 {
-                    WithColumn(new Border { Width = 3, CornerRadius = new CornerRadius(2), Background = accent }, 0),
-                    WithColumn(new StackPanel { Spacing = 4, Children = { title, meta } }, 1),
+                    WithColumn(new Border { Background = accent, CornerRadius = new CornerRadius(14, 0, 0, 14) }, 0),
+                    WithColumn(new Border { Padding = new Thickness(13, 11, 13, 11), Child = stack }, 1),
                 },
             },
         };

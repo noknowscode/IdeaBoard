@@ -16,15 +16,16 @@ public sealed class ProjectionService(
 {
     private static readonly string[] AccentKeys = ["Blue", "Rust", "Sage", "Sun"];
 
-    private static readonly (IdeaStage Stage, string Title, string Meaning)[] LaneDefinitions =
+    // Stage spectrum: a colour per lifecycle stage, used only for the dot under each lane rule.
+    private static readonly (IdeaStage Stage, string Title, string Meaning, string AccentKey)[] LaneDefinitions =
     [
-        (IdeaStage.Captured, "Captured", "Thoughts land here before they are shaped."),
-        (IdeaStage.Exploring, "Exploring", "Gathering possibilities, references, and questions."),
-        (IdeaStage.Shaping, "Shaping", "The intended outcome is becoming clear."),
-        (IdeaStage.Prototyping, "Prototyping", "A testable representation is being made."),
-        (IdeaStage.Building, "Building", "The chosen direction is becoming real."),
-        (IdeaStage.Paused, "Paused", "Intentionally on hold, still worth preserving."),
-        (IdeaStage.Completed, "Completed", "Reached a deliberate conclusion."),
+        (IdeaStage.Captured, "Captured", "Thoughts land here before they are shaped.", "Neutral"),
+        (IdeaStage.Exploring, "Exploring", "Gathering possibilities, references, and questions.", "Blue"),
+        (IdeaStage.Shaping, "Shaping", "The intended outcome is becoming clear.", "Rust"),
+        (IdeaStage.Prototyping, "Prototyping", "A testable representation is being made.", "Sun"),
+        (IdeaStage.Building, "Building", "The chosen direction is becoming real.", "Sage"),
+        (IdeaStage.Paused, "Paused", "Intentionally on hold, still worth preserving.", "Neutral"),
+        (IdeaStage.Completed, "Completed", "Reached a deliberate conclusion.", "Ink"),
     ];
 
     private static string AccentFor(IdeaId rootId) =>
@@ -110,7 +111,7 @@ public sealed class ProjectionService(
                 .Select(v => BuildCard(v.Idea, v.Attention, graph, childCounts))
                 .ToList();
             return new BoardLane(def.Stage, def.Title, def.Meaning,
-                cards.Count == 0 ? "" : cards.Count.ToString(), cards, cards.Count == 0);
+                cards.Count == 0 ? "" : cards.Count.ToString(), def.AccentKey, cards, cards.Count == 0);
         }).ToList();
 
         var allFilters = filters.Count == 4 && string.IsNullOrWhiteSpace(search);
@@ -127,24 +128,37 @@ public sealed class ProjectionService(
     private BoardCard BuildCard(IdeaNode idea, AttentionState attention, ProjectGraph graph, IReadOnlyDictionary<IdeaId, int> childCounts)
     {
         var isRoot = graph.IsRoot(idea.Id);
-        var cue = idea.NextStep.Length > 0 ? $"Next: {idea.NextStep}"
-            : idea.LastWorkedOn.Length > 0 ? $"Last: {idea.LastWorkedOn}"
+        var branchCount = childCounts.TryGetValue(idea.Id, out var c) ? c : 0;
+
+        // Rejected is a standing, not an attention state — it takes the eyebrow when it applies.
+        var eyebrow = idea.Direction == DirectionState.Rejected
+            ? "REJECTED"
+            : attention.ToString().ToUpperInvariant();
+
+        // The continuity cue falls back to the last work when no next step is recorded.
+        var next = idea.NextStep.Length > 0 ? idea.NextStep
+            : idea.LastWorkedOn.Length > 0 ? idea.LastWorkedOn
             : "";
-        var showAttention = attention is AttentionState.Dormant;
-        var showDirection = !isRoot && idea.Direction != DirectionState.Active;
+
+        var lineage = branchCount > 0
+            ? branchCount == 1 ? "1 branch" : $"{branchCount} branches"
+            : isRoot ? "Original idea" : "Branched idea";
+
         return new BoardCard(
             idea.Id.Value,
             idea.Title,
             idea.Summary,
-            cue,
+            HasSummary: idea.Summary.Length > 0,
+            eyebrow,
+            next,
+            HasNext: next.Length > 0,
             idea.Stage.ToString(),
             attention.ToString(),
-            showAttention,
             idea.Direction.ToString(),
-            showDirection,
+            ShowDirection: !isRoot && idea.Direction != DirectionState.Active,
             RelativeLabel(idea.UpdatedAt),
-            childCounts.TryGetValue(idea.Id, out var c) ? c : 0,
-            HasBranches: childCounts.TryGetValue(idea.Id, out var c2) && c2 > 0,
+            lineage,
+            HasBranches: branchCount > 0,
             AccentFor(graph.ResolveRoot(idea.Id)),
             isRoot,
             idea.Revision);
@@ -277,8 +291,18 @@ public sealed class ProjectionService(
                     (isRoot ? "" : $" {idea.Direction}.") +
                     (parent is { } p && byId.TryGetValue(p, out var pi) ? $" Branched from {pi.Title}." : "") +
                     $" {graph.ChildrenOf(n.Id).Count} branches.";
+                // The chip states standing: lifecycle first when it overrides, otherwise direction.
+                var standing = idea.Stage switch
+                {
+                    IdeaStage.Paused => "Paused",
+                    IdeaStage.Completed => "Completed",
+                    _ => isRoot ? "Active" : idea.Direction.ToString(),
+                };
                 return new MapNodeItem(
-                    n.Id.Value, parent?.Value ?? Guid.Empty, idea.Title, idea.Stage.ToString(), idea.Direction.ToString(),
+                    n.Id.Value, parent?.Value ?? Guid.Empty, idea.Title,
+                    idea.Summary, idea.Summary.Length > 0,
+                    idea.Stage.ToString().ToUpperInvariant(), standing,
+                    idea.Stage.ToString(), idea.Direction.ToString(),
                     ShowDirection: !isRoot, idea.Direction, isRoot,
                     n.X, n.Y, n.Width, n.Height,
                     AccentFor(graph.ResolveRoot(n.Id)),

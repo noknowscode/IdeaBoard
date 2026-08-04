@@ -294,26 +294,45 @@ public sealed partial class MainPage : Page
         SetToggleVisual(FilterCompleted, model.Filters.Contains(AttentionState.Completed));
     }
 
-    /// <summary>Selected/on state rendered manually with token brushes (default ToggleButton template renders its checked state invisibly under this theme mix).</summary>
+    private static Microsoft.UI.Xaml.Media.Brush Token(string key) =>
+        (Microsoft.UI.Xaml.Media.Brush)XamlApplication.Current.Resources[key];
+
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush Clear =
+        new(Microsoft.UI.Colors.Transparent);
+
+    /// <summary>Segmented-switcher segment: the active one is a filled ink pill, the rest are plain text.
+    /// Painted manually because the stock checked-state template is invisible under this theme mix.</summary>
+    private static void SetPillVisual(Button button, bool on)
+    {
+        button.Background = on ? Token("IdeaBoard.Accent.Ink.Brush") : Clear;
+        button.Foreground = on
+            ? new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White)
+            : Token("IdeaBoard.InkSecondary.Brush");
+        button.BorderThickness = new Thickness(0);
+        button.CornerRadius = new CornerRadius(16);
+        button.Padding = new Thickness(16, 7, 16, 7);
+        button.FontSize = 13;
+        button.FontWeight = on ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
+    }
+
+    /// <summary>Attention filter chip: quieter than a switcher segment so the two never compete.</summary>
     internal static void SetToggleVisual(Button button, bool on)
     {
-        var resources = XamlApplication.Current.Resources;
-        button.Background = on
-            ? (Microsoft.UI.Xaml.Media.Brush)resources["IdeaBoard.SurfaceSubtle.Brush"]
-            : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        button.BorderBrush = on
-            ? (Microsoft.UI.Xaml.Media.Brush)resources["IdeaBoard.BorderStrong.Brush"]
-            : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        button.BorderThickness = new Thickness(1);
-        button.Foreground = (Microsoft.UI.Xaml.Media.Brush)resources[on ? "IdeaBoard.Ink.Brush" : "IdeaBoard.InkSecondary.Brush"];
+        button.Background = on ? Token("IdeaBoard.SurfaceSubtle.Brush") : Clear;
+        button.Foreground = Token(on ? "IdeaBoard.Ink.Brush" : "IdeaBoard.InkMuted.Brush");
+        button.BorderThickness = new Thickness(0);
+        button.CornerRadius = new CornerRadius(15);
+        button.Padding = new Thickness(14, 6, 14, 6);
+        button.FontSize = 12.5;
+        button.FontWeight = on ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
     }
 
     private void SwitchView(ViewKind view)
     {
         _currentView = view;
-        SetToggleVisual(BoardTab, view == ViewKind.Board);
-        SetToggleVisual(MapTab, view == ViewKind.Map);
-        SetToggleVisual(TimelineTab, view == ViewKind.Timeline);
+        SetPillVisual(BoardTab, view == ViewKind.Board);
+        SetPillVisual(MapTab, view == ViewKind.Map);
+        SetPillVisual(TimelineTab, view == ViewKind.Timeline);
 
         BoardView.Visibility = view == ViewKind.Board ? Visibility.Visible : Visibility.Collapsed;
         MapView.Visibility = view == ViewKind.Map ? Visibility.Visible : Visibility.Collapsed;
@@ -323,7 +342,32 @@ public sealed partial class MainPage : Page
         ProjectPicker.Visibility = view == ViewKind.Board ? Visibility.Collapsed : Visibility.Visible;
         FilterBar.Visibility = view == ViewKind.Board ? Visibility.Visible : Visibility.Collapsed;
         SearchBox.Visibility = view == ViewKind.Board ? Visibility.Visible : Visibility.Collapsed;
+
+        ApplyHero(view);
         SaveSession();
+    }
+
+    /// <summary>Each view states its own thesis in the hero; the dek explains what the surface is for.</summary>
+    private void ApplyHero(ViewKind view)
+    {
+        var (eyebrow, headline, dek) = view switch
+        {
+            ViewKind.Map => (
+                "ORIGINS AND DIRECTIONS",
+                "Idea map",
+                "Active paths are solid. Paused and rejected directions stay visible so nothing is quietly lost."),
+            ViewKind.Timeline => (
+                "CONTINUITY OVER ACTIVITY",
+                "How the ideas evolved",
+                "Only meaningful changes appear here. Typing and autosaving never create history."),
+            _ => (
+                DateTimeOffset.Now.ToString("dddd, MMMM d").ToUpperInvariant(),
+                "Ideas do not need a plan yet.\nThey need a place to continue.",
+                "Cards show the smallest amount of context needed to decide what deserves attention next. Drag them between stages or open one to resume."),
+        };
+        HeroEyebrow.Text = eyebrow;
+        HeroHeadline.Text = headline;
+        HeroDek.Text = dek;
     }
 
     // ----- Top bar inputs -----

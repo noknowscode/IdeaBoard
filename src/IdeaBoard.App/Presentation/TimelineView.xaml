@@ -9,112 +9,110 @@
     <local:BoolToVisibilityConverter x:Key="VisibleWhenFalse" Invert="True" />
   </UserControl.Resources>
 
-  <Grid RowDefinitions="Auto,*">
+  <Grid RowDefinitions="Auto,*" Padding="24,0,24,110">
 
-    <!-- Event-type filters (inclusive) -->
-    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6" Padding="24,10">
-      <Button x:Name="GroupProgress" Content="Progress" Click="OnGroupClick" AutomationProperties.Name="Filter progress events" />
-      <Button x:Name="GroupDecisions" Content="Decisions" Click="OnGroupClick" AutomationProperties.Name="Filter decision events" />
-      <Button x:Name="GroupStages" Content="Stage changes" Click="OnGroupClick" AutomationProperties.Name="Filter stage change events" />
-      <Button x:Name="GroupBranches" Content="Branches &amp; combines" Click="OnGroupClick" AutomationProperties.Name="Filter branch and combine events" />
-      <Button x:Name="GroupReferences" Content="References" Click="OnGroupClick" AutomationProperties.Name="Filter reference events" />
+    <!-- Event-type filters are inclusive; none selected means everything -->
+    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6" Margin="0,0,0,14"
+                HorizontalAlignment="Center">
+      <Button x:Name="GroupProgress" Style="{StaticResource IdeaBoard.PillButton}" Content="Progress" Click="OnGroupClick" AutomationProperties.Name="Filter progress events" />
+      <Button x:Name="GroupDecisions" Style="{StaticResource IdeaBoard.PillButton}" Content="Decisions" Click="OnGroupClick" AutomationProperties.Name="Filter decision events" />
+      <Button x:Name="GroupStages" Style="{StaticResource IdeaBoard.PillButton}" Content="Stage changes" Click="OnGroupClick" AutomationProperties.Name="Filter stage change events" />
+      <Button x:Name="GroupBranches" Style="{StaticResource IdeaBoard.PillButton}" Content="Branches &amp; combines" Click="OnGroupClick" AutomationProperties.Name="Filter branch and combine events" />
+      <Button x:Name="GroupReferences" Style="{StaticResource IdeaBoard.PillButton}" Content="References" Click="OnGroupClick" AutomationProperties.Name="Filter reference events" />
     </StackPanel>
 
     <mvux:FeedView Grid.Row="1" Source="{Binding Timeline}">
       <mvux:FeedView.ValueTemplate>
         <DataTemplate>
-          <Grid>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,0">
-              <StackPanel Spacing="2" MaxWidth="760" HorizontalAlignment="Left">
-                <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,8">
-                  <TextBlock Grid.Column="0"
-                             Text="{Binding Data.ContextLabel}"
-                             Style="{StaticResource LabelMedium}"
-                             Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
-                  <TextBlock Grid.Column="1"
-                             Text="{Binding Data.CountLabel}"
-                             Style="{StaticResource LabelMedium}"
-                             Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
-                </Grid>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <!-- Stretch + MaxWidth, never Center: a centered panel sizes to content and the cards collapse. -->
+            <StackPanel Spacing="4" MaxWidth="840" HorizontalAlignment="Stretch">
 
-                <ItemsControl ItemsSource="{Binding Data.Rows}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Grid>
-                        <!-- Date group header -->
-                        <TextBlock Text="{Binding HeaderLabel}"
-                                   Style="{StaticResource TitleSmall}"
-                                   Foreground="{StaticResource IdeaBoard.Ink.Brush}"
-                                   Margin="0,14,0,4"
-                                   Visibility="{Binding IsHeader, Converter={StaticResource VisibleWhenTrue}}" />
+              <Grid ColumnDefinitions="*,Auto" Margin="44,0,0,10">
+                <TextBlock Grid.Column="0" Text="{Binding Data.ContextLabel}"
+                           Style="{StaticResource IdeaBoard.Eyebrow}" />
+                <TextBlock Grid.Column="1" Text="{Binding Data.CountLabel}"
+                           Style="{StaticResource IdeaBoard.Meta}" />
+              </Grid>
 
-                        <!-- Event row -->
-                        <Button HorizontalAlignment="Stretch"
+              <ItemsControl ItemsSource="{Binding Data.Rows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid>
+                      <!-- Date separator -->
+                      <TextBlock Text="{Binding HeaderLabel}"
+                                 Style="{StaticResource IdeaBoard.Eyebrow}"
+                                 Margin="44,20,0,8"
+                                 Visibility="{Binding IsHeader, Converter={StaticResource VisibleWhenTrue}}" />
+
+                      <!-- Event: rail dot on the left, card to the right -->
+                      <Grid ColumnDefinitions="44,*"
+                            Visibility="{Binding IsHeader, Converter={StaticResource VisibleWhenFalse}}">
+                        <!-- Continuous rail: the line runs the full row, the dot marks the event -->
+                        <Grid Grid.Column="0" Margin="0,22,0,0">
+                          <Rectangle Width="1" Opacity="0.6"
+                                     Fill="{StaticResource IdeaBoard.Border.Brush}"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Stretch"
+                                     Margin="0,10,0,0" />
+                          <Ellipse Width="8" Height="8"
+                                   VerticalAlignment="Top" HorizontalAlignment="Center"
+                                   Fill="{StaticResource IdeaBoard.Accent.Sage.Brush}" />
+                        </Grid>
+
+                        <Button Grid.Column="1"
+                                HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Stretch"
-                                Padding="0"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Click="OnEventClick"
-                                Visibility="{Binding IsHeader, Converter={StaticResource VisibleWhenFalse}}"
+                                Style="{StaticResource IdeaBoard.PlainButton}" Margin="0,0,0,10" Click="OnEventClick"
                                 AutomationProperties.Name="{Binding EventTitle}">
-                          <Grid ColumnDefinitions="40,24,*" ColumnSpacing="8" Margin="0,3">
-                            <TextBlock Grid.Column="0" Text="{Binding TimeLabel}"
-                                       Style="{StaticResource LabelSmall}"
-                                       Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
-                                       VerticalAlignment="Top" Margin="0,2,0,0" />
-                            <TextBlock Grid.Column="1" Text="{Binding Glyph}"
-                                       Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Top" />
-                            <StackPanel Grid.Column="2" Spacing="1">
-                              <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="{Binding IdeaTitle}"
-                                           Style="{StaticResource LabelLarge}"
-                                           Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
-                                <TextBlock Text="{Binding BranchPath}"
-                                           Style="{StaticResource LabelSmall}"
-                                           Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
-                                           VerticalAlignment="Center"
-                                           Visibility="{Binding HasBranchPath, Converter={StaticResource VisibleWhenTrue}}" />
+                          <StackPanel Spacing="5">
+                            <TextBlock Text="{Binding TimeLabel}" Style="{StaticResource IdeaBoard.Meta}" />
+                            <Border Style="{StaticResource IdeaBoard.CardBorderStyle}" Padding="18,14">
+                              <StackPanel Spacing="6">
+                                <TextBlock Text="{Binding EventTitle}"
+                                           Style="{StaticResource IdeaBoard.CardTitle}" />
+                                <TextBlock Text="{Binding Detail}"
+                                           Style="{StaticResource IdeaBoard.Body}"
+                                           MaxLines="3"
+                                           TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasDetail, Converter={StaticResource VisibleWhenTrue}}" />
+                                <Border Style="{StaticResource IdeaBoard.ChipBorderStyle}"
+                                        HorizontalAlignment="Left" Margin="0,2,0,0">
+                                  <TextBlock Text="{Binding IdeaTitle}"
+                                             Style="{StaticResource IdeaBoard.Meta}"
+                                             Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}" />
+                                </Border>
                               </StackPanel>
-                              <TextBlock Text="{Binding EventTitle}"
-                                         Style="{StaticResource BodySmall}"
-                                         Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
-                                         TextWrapping="Wrap" />
-                              <TextBlock Text="{Binding Detail}"
-                                         Style="{StaticResource BodySmall}"
-                                         Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
-                                         TextWrapping="Wrap"
-                                         MaxLines="3"
-                                         Visibility="{Binding HasDetail, Converter={StaticResource VisibleWhenTrue}}" />
-                            </StackPanel>
-                          </Grid>
+                            </Border>
+                          </StackPanel>
                         </Button>
                       </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
 
-                <Button Content="Load earlier"
-                        Style="{StaticResource OutlinedButtonStyle}"
-                        HorizontalAlignment="Center"
-                        Margin="0,12,0,24"
-                        Click="OnLoadEarlierClick"
-                        Visibility="{Binding Data.HasMore, Converter={StaticResource VisibleWhenTrue}}" />
+              <Button Content="Load earlier" Style="{StaticResource IdeaBoard.PillButton}"
+                      HorizontalAlignment="Center"
+                      Margin="0,14,0,10"
+                      Click="OnLoadEarlierClick"
+                      Visibility="{Binding Data.HasMore, Converter={StaticResource VisibleWhenTrue}}" />
 
-                <TextBlock Text="No meaningful events in this scope yet. Capture an idea or record progress."
-                           Style="{StaticResource BodyMedium}"
-                           Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
-                           Margin="0,32"
-                           HorizontalAlignment="Center"
-                           Visibility="{Binding Data.IsEmpty, Converter={StaticResource VisibleWhenTrue}}" />
+              <StackPanel Spacing="8" Margin="0,40" HorizontalAlignment="Center"
+                          Visibility="{Binding Data.IsEmpty, Converter={StaticResource VisibleWhenTrue}}">
+                <TextBlock Text="Nothing has happened yet."
+                           Style="{StaticResource IdeaBoard.CardTitle}" FontSize="17"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Capture an idea or record progress and it will appear here."
+                           Style="{StaticResource IdeaBoard.Body}" HorizontalAlignment="Center" />
               </StackPanel>
-            </ScrollViewer>
-          </Grid>
+            </StackPanel>
+          </ScrollViewer>
         </DataTemplate>
       </mvux:FeedView.ValueTemplate>
       <mvux:FeedView.ProgressTemplate>
         <DataTemplate>
-          <ProgressRing IsActive="True" Width="32" Height="32" />
+          <ProgressRing IsActive="True" Width="28" Height="28" />
         </DataTemplate>
       </mvux:FeedView.ProgressTemplate>
     </mvux:FeedView>

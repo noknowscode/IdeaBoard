@@ -6,7 +6,6 @@
 
   <UserControl.Resources>
     <local:BoolToVisibilityConverter x:Key="VisibleWhenTrue" />
-    <local:BoolToVisibilityConverter x:Key="VisibleWhenFalse" Invert="True" />
     <local:StringToVisibilityConverter x:Key="VisibleWhenText" />
     <local:AccentKeyToBrushConverter x:Key="AccentBrush" />
   </UserControl.Resources>
@@ -16,121 +15,110 @@
       <DataTemplate>
         <Grid>
 
-          <!-- Stage rail: every lifecycle stage keeps a stable lane (design brief §9) -->
+          <!-- Stage rail: every lifecycle stage keeps a stable lane; cards float on the canvas -->
           <ScrollViewer HorizontalScrollBarVisibility="Auto"
                         HorizontalScrollMode="Enabled"
                         VerticalScrollMode="Disabled"
                         VerticalScrollBarVisibility="Disabled"
-                        Padding="24,16,24,8">
+                        Padding="24,0,24,110">
             <ItemsControl ItemsSource="{Binding Data.Lanes}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="14" />
+                  <StackPanel Orientation="Horizontal" Spacing="18" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Width="272"
-                          Style="{StaticResource IdeaBoard.LaneWellStyle}"
-                          Padding="10,12"
-                          AllowDrop="True"
-                          DragOver="OnLaneDragOver"
-                          Drop="OnLaneDrop"
-                          AutomationProperties.Name="{Binding Title}">
-                    <Grid RowDefinitions="Auto,*" RowSpacing="10">
-                      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="6,0">
-                        <TextBlock Grid.Column="0"
-                                   Text="{Binding Title}"
-                                   Style="{StaticResource TitleSmall}"
-                                   Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding CountLabel}"
-                                   Style="{StaticResource LabelMedium}"
-                                   Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
+                  <Grid Width="248"
+                        AllowDrop="True"
+                        DragOver="OnLaneDragOver"
+                        Drop="OnLaneDrop"
+                        AutomationProperties.Name="{Binding Title}">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="0">
+
+                      <!-- Lane header: name, count, hairline rule, stage dot -->
+                      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="2,0,2,8">
+                        <TextBlock Grid.Column="0" Text="{Binding Title}"
+                                   Style="{StaticResource IdeaBoard.LaneTitle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding CountLabel}"
+                                   Style="{StaticResource IdeaBoard.Meta}"
                                    VerticalAlignment="Center" />
                       </Grid>
+                      <Border Grid.Row="1" Height="1"
+                              Background="{StaticResource IdeaBoard.Border.Brush}" />
+                      <Ellipse Grid.Row="2" Width="6" Height="6"
+                               Margin="2,10,0,14"
+                               HorizontalAlignment="Left"
+                               Fill="{Binding StageAccentKey, Converter={StaticResource AccentBrush}}" />
 
-                      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Spacing="8">
+                      <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="12">
                           <TextBlock Text="{Binding Meaning}"
-                                     Style="{StaticResource BodySmall}"
+                                     Style="{StaticResource IdeaBoard.Body}"
                                      Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
-                                     TextWrapping="Wrap"
-                                     Margin="6,2"
+                                     Margin="2,0"
                                      Visibility="{Binding IsEmpty, Converter={StaticResource VisibleWhenTrue}}" />
 
                           <ItemsControl ItemsSource="{Binding Cards}">
                             <ItemsControl.ItemsPanel>
                               <ItemsPanelTemplate>
-                                <StackPanel Spacing="8" />
+                                <StackPanel Spacing="12" />
                               </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                               <DataTemplate>
-                                <!-- Idea card (design brief §9 card anatomy) -->
-                                <Button HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Stretch"
-                                        Padding="0"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        Click="OnCardClick"
+                                <Button Style="{StaticResource IdeaBoard.PlainButton}" HorizontalAlignment="Stretch" Click="OnCardClick"
                                         RightTapped="OnCardRightTapped"
                                         CanDrag="True"
                                         DragStarting="OnCardDragStarting"
                                         AutomationProperties.Name="{Binding Title}">
-                                  <Border Style="{StaticResource IdeaBoard.CardBorderStyle}" Padding="12,10" HorizontalAlignment="Stretch">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                  <Border Style="{StaticResource IdeaBoard.CardBorderStyle}">
+                                    <Grid ColumnDefinitions="3,*">
+
+                                      <!-- Project accent edge: which idea family this belongs to -->
                                       <Border Grid.Column="0"
-                                              Width="3"
-                                              CornerRadius="2"
-                                              VerticalAlignment="Stretch"
-                                              Background="{Binding AccentKey, Converter={StaticResource AccentBrush}}" />
-                                      <StackPanel Grid.Column="1" Spacing="4">
-                                        <TextBlock Text="{Binding Title}"
-                                                   Style="{StaticResource TitleSmall}"
-                                                   Foreground="{StaticResource IdeaBoard.Ink.Brush}"
-                                                   TextWrapping="Wrap"
-                                                   MaxLines="2" />
-                                        <TextBlock Text="{Binding Summary}"
-                                                   Style="{StaticResource BodySmall}"
-                                                   Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
-                                                   TextWrapping="Wrap"
-                                                   MaxLines="2"
-                                                   Visibility="{Binding Summary, Converter={StaticResource VisibleWhenText}}" />
-                                        <TextBlock Text="{Binding ContinuityCue}"
-                                                   Style="{StaticResource LabelMedium}"
-                                                   Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
-                                                   TextWrapping="Wrap"
-                                                   MaxLines="2"
-                                                   Visibility="{Binding ContinuityCue, Converter={StaticResource VisibleWhenText}}" />
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                          <Border Style="{StaticResource IdeaBoard.ChipBorderStyle}"
-                                                  Visibility="{Binding ShowAttention, Converter={StaticResource VisibleWhenTrue}}">
-                                            <TextBlock Text="{Binding AttentionLabel}"
-                                                       Style="{StaticResource LabelSmall}"
-                                                       Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
-                                          </Border>
-                                          <Border Style="{StaticResource IdeaBoard.ChipBorderStyle}"
-                                                  Visibility="{Binding ShowDirection, Converter={StaticResource VisibleWhenTrue}}">
-                                            <TextBlock Text="{Binding DirectionLabel}"
-                                                       Style="{StaticResource LabelSmall}"
-                                                       Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
-                                          </Border>
-                                          <TextBlock Text="{Binding UpdatedLabel}"
-                                                     Style="{StaticResource LabelSmall}"
-                                                     Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
+                                              Background="{Binding AccentKey, Converter={StaticResource AccentBrush}}"
+                                              CornerRadius="14,0,0,14" />
+
+                                      <StackPanel Grid.Column="1" Spacing="7" Padding="14,12,14,12">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                          <TextBlock Grid.Column="0" Text="{Binding StateEyebrow}"
+                                                     Style="{StaticResource IdeaBoard.Eyebrow}"
                                                      VerticalAlignment="Center" />
-                                          <TextBlock Text="⑂"
-                                                     Style="{StaticResource LabelSmall}"
-                                                     Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
-                                                     VerticalAlignment="Center"
-                                                     Visibility="{Binding HasBranches, Converter={StaticResource VisibleWhenTrue}}" />
-                                          <TextBlock Text="{Binding BranchCount}"
-                                                     Style="{StaticResource LabelSmall}"
-                                                     Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
-                                                     VerticalAlignment="Center"
-                                                     Visibility="{Binding HasBranches, Converter={StaticResource VisibleWhenTrue}}" />
-                                        </StackPanel>
+                                          <Ellipse Grid.Column="1" Width="7" Height="7"
+                                                   VerticalAlignment="Center"
+                                                   Fill="{Binding AccentKey, Converter={StaticResource AccentBrush}}" />
+                                        </Grid>
+
+                                        <TextBlock Text="{Binding Title}"
+                                                   Style="{StaticResource IdeaBoard.CardTitle}"
+                                                   MaxLines="2" />
+
+                                        <TextBlock Text="{Binding Summary}"
+                                                   Style="{StaticResource IdeaBoard.Body}"
+                                                   MaxLines="3"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Visibility="{Binding HasSummary, Converter={StaticResource VisibleWhenTrue}}" />
+
+                                        <!-- Signature: the continuity block that answers what happens next -->
+                                        <Border Style="{StaticResource IdeaBoard.NextBlockStyle}"
+                                                Visibility="{Binding HasNext, Converter={StaticResource VisibleWhenTrue}}">
+                                          <StackPanel Spacing="3">
+                                            <TextBlock Text="NEXT" Style="{StaticResource IdeaBoard.Eyebrow}" />
+                                            <TextBlock Text="{Binding NextText}"
+                                                       Style="{StaticResource IdeaBoard.Body}"
+                                                       Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
+                                                       MaxLines="3"
+                                                       TextTrimming="CharacterEllipsis" />
+                                          </StackPanel>
+                                        </Border>
+
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,3,0,0">
+                                          <TextBlock Grid.Column="0" Text="{Binding UpdatedLabel}"
+                                                     Style="{StaticResource IdeaBoard.Meta}" />
+                                          <TextBlock Grid.Column="1" Text="{Binding LineageLabel}"
+                                                     Style="{StaticResource IdeaBoard.Meta}" />
+                                        </Grid>
                                       </StackPanel>
                                     </Grid>
                                   </Border>
@@ -141,55 +129,41 @@
                         </StackPanel>
                       </ScrollViewer>
                     </Grid>
-                  </Border>
+                  </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </ScrollViewer>
 
-          <!-- First-run empty state: preserves board structure behind it (interaction brief §7.5) -->
-          <StackPanel VerticalAlignment="Center"
-                      HorizontalAlignment="Center"
-                      Spacing="12"
+          <!-- First run: an invitation, not an error -->
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10"
+                      Margin="0,0,0,80"
                       Visibility="{Binding Data.IsFirstRun, Converter={StaticResource VisibleWhenTrue}}">
-            <TextBlock Text="A calm place for unfinished thinking."
-                       Style="{StaticResource TitleMedium}"
-                       Foreground="{StaticResource IdeaBoard.Ink.Brush}"
+            <TextBlock Text="Nothing captured yet."
+                       Style="{StaticResource IdeaBoard.CardTitle}"
+                       FontSize="18" HorizontalAlignment="Center" />
+            <TextBlock Text="Start with the half-formed one. It does not have to make sense yet."
+                       Style="{StaticResource IdeaBoard.Body}"
                        HorizontalAlignment="Center" />
-            <TextBlock Text="Capture an idea before it disappears. Shape it later."
-                       Style="{StaticResource BodyMedium}"
-                       Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
-                       HorizontalAlignment="Center" />
-            <Button Content="Capture your first idea"
-                    Style="{StaticResource FilledButtonStyle}"
-                    HorizontalAlignment="Center"
-                    Click="OnEmptyCaptureClick" />
           </StackPanel>
 
-          <!-- Filtered empty differs from first-run empty -->
-          <StackPanel VerticalAlignment="Center"
-                      HorizontalAlignment="Center"
-                      Spacing="12"
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10"
+                      Margin="0,0,0,80"
                       Visibility="{Binding Data.IsFilteredEmpty, Converter={StaticResource VisibleWhenTrue}}">
             <TextBlock Text="{Binding Data.FilterSummary}"
-                       Style="{StaticResource BodyMedium}"
-                       Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
+                       Style="{StaticResource IdeaBoard.Eyebrow}"
                        HorizontalAlignment="Center" />
             <TextBlock Text="No ideas match the current filters."
-                       Style="{StaticResource BodyMedium}"
-                       Foreground="{StaticResource IdeaBoard.InkSecondary.Brush}"
+                       Style="{StaticResource IdeaBoard.Body}"
                        HorizontalAlignment="Center" />
-            <Button Content="Reset filters"
-                    Style="{StaticResource OutlinedButtonStyle}"
-                    HorizontalAlignment="Center"
-                    Click="OnResetFiltersClick" />
+            <Button Content="Reset filters" Style="{StaticResource IdeaBoard.PillButton}" Click="OnResetFiltersClick" HorizontalAlignment="Center" />
           </StackPanel>
         </Grid>
       </DataTemplate>
     </mvux:FeedView.ValueTemplate>
     <mvux:FeedView.ProgressTemplate>
       <DataTemplate>
-        <ProgressRing IsActive="True" Width="32" Height="32" />
+        <ProgressRing IsActive="True" Width="28" Height="28" />
       </DataTemplate>
     </mvux:FeedView.ProgressTemplate>
   </mvux:FeedView>
