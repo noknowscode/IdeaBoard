@@ -20,6 +20,8 @@ public sealed partial class MainPage : Page
     private readonly SessionStateService _session = new();
     private DispatcherTimer? _undoTimer;
     private bool _sessionRestored;
+    private string _resumeHeadline = "Where you left off.";
+    private string _resumeDetail = "";
 
     public MainPage()
     {
@@ -115,15 +117,22 @@ public sealed partial class MainPage : Page
     {
         try
         {
-            await foreach (var projects in ListenProjects(model))
+            await foreach (var shell in ListenShell(model))
             {
-                _projects = projects;
+                _projects = shell.Projects;
                 _suppressProjectSelection = true;
                 var selected = model.SelectedProjectRootId;
-                ProjectPicker.ItemsSource = projects.Select(p => p.Label).ToList();
+                ProjectPicker.ItemsSource = shell.Projects.Select(p => p.Label).ToList();
                 ProjectPicker.SelectedIndex = Math.Max(0,
-                    projects.ToList().FindIndex(p => !p.IsAll && p.RootId == selected));
+                    shell.Projects.ToList().FindIndex(p => !p.IsAll && p.RootId == selected));
                 _suppressProjectSelection = false;
+
+                _resumeHeadline = shell.ResumeHeadline;
+                _resumeDetail = shell.ResumeDetail;
+                if (_currentView == ViewKind.Board)
+                {
+                    ApplyHero(ViewKind.Board);
+                }
             }
         }
         catch (OperationCanceledException)
@@ -131,11 +140,11 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private async IAsyncEnumerable<IReadOnlyList<ProjectChoice>> ListenProjects(MainModel model)
+    private async IAsyncEnumerable<ShellSnapshot> ListenShell(MainModel model)
     {
         await foreach (var _ in model.Refresh.Listen())
         {
-            yield return await model.Projections.BuildProjectsAsync(CancellationToken.None);
+            yield return await model.Projections.BuildShellAsync(CancellationToken.None);
         }
     }
 
@@ -360,10 +369,11 @@ public sealed partial class MainPage : Page
                 "CONTINUITY OVER ACTIVITY",
                 "How the ideas evolved",
                 "Only meaningful changes appear here. Typing and autosaving never create history."),
+            // The board hero reports actual state instead of a slogan: what you were doing, and what is next.
             _ => (
                 DateTimeOffset.Now.ToString("dddd, MMMM d").ToUpperInvariant(),
-                "Ideas do not need a plan yet.\nThey need a place to continue.",
-                "Cards show the smallest amount of context needed to decide what deserves attention next. Drag them between stages or open one to resume."),
+                _resumeHeadline,
+                _resumeDetail),
         };
         HeroEyebrow.Text = eyebrow;
         HeroHeadline.Text = headline;

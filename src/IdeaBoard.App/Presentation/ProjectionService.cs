@@ -425,6 +425,49 @@ public sealed class ProjectionService(
             .ToList();
     }
 
+    // ---------- Shell ----------
+
+    /// <summary>
+    /// One pass over the world for everything the shell chrome needs. The resume line names the idea
+    /// with the most recent meaningful activity and its next step, so the hero states where work stopped.
+    /// </summary>
+    public async Task<ShellSnapshot> BuildShellAsync(CancellationToken ct)
+    {
+        var (ideas, _, graph) = await LoadWorldAsync(ct);
+
+        var projects = new List<ProjectChoice> { new(Guid.Empty, true, "All projects") };
+        foreach (var root in ideas.Where(i => graph.IsRoot(i.Id)).OrderBy(i => i.CreatedAt))
+        {
+            var branchCount = graph.Family(root.Id).Count - 1;
+            projects.Add(new ProjectChoice(root.Id.Value, false,
+                branchCount == 0 ? root.Title : $"{root.Title} ({branchCount} branches)"));
+        }
+
+        if (ideas.Count == 0)
+        {
+            return new ShellSnapshot(projects,
+                "Nothing captured yet.",
+                "Start with the half-formed one. It does not have to make sense yet.",
+                HasIdeas: false);
+        }
+
+        // Prefer something still in motion; fall back to the newest touch when everything is finished.
+        var resume =
+            ideas.Where(i => i.Stage is not (IdeaStage.Completed or IdeaStage.Paused))
+                 .OrderByDescending(i => i.LastMeaningfulActivityAt)
+                 .ThenByDescending(i => i.UpdatedAt)
+                 .FirstOrDefault()
+            ?? ideas.OrderByDescending(i => i.UpdatedAt).First();
+
+        var detail = resume.NextStep.Length > 0
+            ? $"{resume.Title} — {resume.NextStep}"
+            : resume.LastWorkedOn.Length > 0
+                ? $"{resume.Title} — {resume.LastWorkedOn}"
+                : $"{resume.Title} — no next step recorded yet. Open it to write one.";
+
+        return new ShellSnapshot(projects, "Where you left off.", detail, HasIdeas: true);
+    }
+
     // ---------- Projects ----------
 
     public async Task<IReadOnlyList<ProjectChoice>> BuildProjectsAsync(CancellationToken ct)

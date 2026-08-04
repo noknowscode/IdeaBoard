@@ -134,3 +134,13 @@ public sealed record ProjectChoice(Guid RootId, bool IsAll, string Label)
 {
     public override string ToString() => Label;
 }
+
+/// <summary>
+/// Shell-level state built in one pass: the project list plus the resume line.
+/// The board hero answers "where did I leave off" from real activity rather than a fixed slogan.
+/// </summary>
+public sealed record ShellSnapshot(
+    IReadOnlyList<ProjectChoice> Projects,
+    string ResumeHeadline,
+    string ResumeDetail,
+    bool HasIdeas);
