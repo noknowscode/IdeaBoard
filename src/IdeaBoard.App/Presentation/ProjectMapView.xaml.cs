@@ -21,10 +21,21 @@ public sealed partial class ProjectMapView : UserControl
     private MapSnapshot? _snapshot;
     private readonly Dictionary<Guid, Button> _nodeButtons = [];
     private string? _lastContext;
+    private bool _fitPending;
 
     public ProjectMapView()
     {
         this.InitializeComponent();
+        // The viewport is 0 on first render, so neither the grid nor the auto-fit can be
+        // sized until layout settles. Both are retried as the surface takes its real size.
+        MapScroller.SizeChanged += (_, _) =>
+        {
+            if (_snapshot is { } snapshot)
+            {
+                Render(snapshot);
+                TryAutoFit();
+            }
+        };
     }
 
     public void Attach(MainPage shell)
@@ -64,9 +75,20 @@ public sealed partial class ProjectMapView : UserControl
         EmptyState.Visibility = snapshot.HasProjects ? Visibility.Collapsed : Visibility.Visible;
 
         MapCanvas.Children.Clear();
-        MapCanvas.Width = snapshot.Width;
-        MapCanvas.Height = snapshot.Height;
+
+        // Extend the drawing surface past the content so the grid still fills the viewport
+        // when a project is small; fit and zoom continue to measure the content, not this.
+        var surfaceWidth = Math.Max(snapshot.Width, MapScroller.ViewportWidth / _zoom + 240);
+        var surfaceHeight = Math.Max(snapshot.Height, MapScroller.ViewportHeight / _zoom + 240);
+        MapCanvas.Width = surfaceWidth;
+        MapCanvas.Height = surfaceHeight;
         ApplyZoom();
+
+        // Drafting-paper grid, added first so everything else sits on top of it.
+        foreach (var line in BuildGrid(surfaceWidth, surfaceHeight))
+        {
+            MapCanvas.Children.Add(line);
+        }
 
         var border = (Brush)XamlApplication.Current.Resources["IdeaBoard.BorderStrong.Brush"];
         var combineBrush = (Brush)XamlApplication.Current.Resources["IdeaBoard.InkMuted.Brush"];
@@ -128,8 +150,71 @@ public sealed partial class ProjectMapView : UserControl
         if (snapshot.ContextLabel != _lastContext)
         {
             _lastContext = snapshot.ContextLabel;
-            DispatcherQueue.TryEnqueue(() => OnFitClick(this, new RoutedEventArgs()));
+            _fitPending = true;
+            DispatcherQueue.TryEnqueue(TryAutoFit);
         }
+    }
+
+    /// <summary>
+    /// Fits only once the surface has a believable size. Fitting against a half-measured viewport
+    /// is what produced a map zoomed to 56% for a graph that comfortably fits at 100%.
+    /// </summary>
+    private void TryAutoFit()
+    {
+        if (!_fitPending || MapScroller.ViewportWidth < 200 || MapScroller.ViewportHeight < 200)
+        {
+            return;
+        }
+        _fitPending = false;
+        OnFitClick(this, new RoutedEventArgs());
+    }
+
+    private const double MinorGrid = 26;
+    private const double MajorEvery = 4;
+
+    /// <summary>
+    /// A two-tier hairline grid built as two Path geometries — one element per tier regardless of
+    /// how many lines it contains, rather than thousands of Rectangles on the canvas.
+    /// </summary>
+    private static IEnumerable<Microsoft.UI.Xaml.Shapes.Path> BuildGrid(double width, double height)
+    {
+        var minor = new PathGeometry();
+        var major = new PathGeometry();
+
+        void AddLine(PathGeometry into, double x1, double y1, double x2, double y2) =>
+            into.Figures.Add(new PathFigure
+            {
+                StartPoint = new Windows.Foundation.Point(x1, y1),
+                Segments = { new LineSegment { Point = new Windows.Foundation.Point(x2, y2) } },
+            });
+
+        var column = 0;
+        for (var x = 0d; x <= width; x += MinorGrid, column++)
+        {
+            AddLine(column % MajorEvery == 0 ? major : minor, x, 0, x, height);
+        }
+        var row = 0;
+        for (var y = 0d; y <= height; y += MinorGrid, row++)
+        {
+            AddLine(row % MajorEvery == 0 ? major : minor, 0, y, width, y);
+        }
+
+        yield return new Microsoft.UI.Xaml.Shapes.Path
+        {
+            Data = minor,
+            Stroke = Token("IdeaBoard.Border.Brush"),
+            StrokeThickness = 1,
+            Opacity = 0.45,
+            IsHitTestVisible = false,
+        };
+        yield return new Microsoft.UI.Xaml.Shapes.Path
+        {
+            Data = major,
+            Stroke = Token("IdeaBoard.Border.Brush"),
+            StrokeThickness = 1,
+            Opacity = 0.9,
+            IsHitTestVisible = false,
+        };
     }
 
     private static Microsoft.UI.Xaml.Media.Brush Token(string key) =>
