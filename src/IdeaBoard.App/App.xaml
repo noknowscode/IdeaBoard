@@ -20,6 +20,8 @@
           </utum:MaterialToolkitTheme.FontOverrideDictionary> -->
         </utum:MaterialToolkitTheme>
         <ResourceDictionary Source="ms-appx:///Styles/IdeaBoardTokens.xaml" />
+        <!-- Restates dialogs/flyouts/toasts/fields in the tokens above. Must follow the tokens. -->
+        <ResourceDictionary Source="ms-appx:///Styles/IdeaBoardSurfaces.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
     </ResourceDictionary>

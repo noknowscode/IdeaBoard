@@ -221,7 +221,12 @@ public sealed partial class MainPage : Page
     internal void ShowUndoToast(string description)
     {
         UndoBar.Message = description;
-        var undoButton = new Button { Content = "Undo" };
+        var undoButton = new Button
+        {
+            Content = "Undo",
+            // Built in code, so it misses the token styles the XAML surfaces pick up by key.
+            Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["IdeaBoard.OutlineButton"],
+        };
         undoButton.Click += (_, _) => _ = UndoTopAsync();
         UndoBar.ActionButton = undoButton;
         UndoBar.IsOpen = true;

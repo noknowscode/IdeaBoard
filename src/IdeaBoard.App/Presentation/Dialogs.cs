@@ -6,6 +6,25 @@ namespace IdeaBoard.App.Presentation;
 // Dialogs are built in code and route every commit through MainModel — they own no domain logic
 // (component inventory §13: no dialog creates history text independently of the event factory).
 
+/// <summary>
+/// Applies the Idea Board dialog chrome. Every dialog must call this: the style is keyed rather
+/// than implicit because implicit styles match on exact type, and these are ContentDialog
+/// subclasses — an implicit style would leave them wearing stock Material chrome.
+/// </summary>
+internal static class DialogStyle
+{
+    public static T Styled<T>(this T dialog) where T : ContentDialog
+    {
+        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("IdeaBoard.DialogStyle", out var found)
+            && found is Style style)
+        {
+            dialog.Style = style;
+        }
+
+        return dialog;
+    }
+}
+
 /// <summary>Quick Capture (design brief §11): one dominant field, failure preserves input.</summary>
 public sealed partial class QuickCaptureDialog : ContentDialog
 {
@@ -18,6 +37,7 @@ public sealed partial class QuickCaptureDialog : ContentDialog
     public QuickCaptureDialog(MainModel model)
     {
         _model = model;
+        this.Styled();
         Title = "New idea";
         PrimaryButtonText = "Capture";
         CloseButtonText = "Cancel";
@@ -91,6 +111,7 @@ public sealed partial class BranchDialog : ContentDialog
     {
         _model = model;
         _sourceId = sourceId;
+        this.Styled();
         Title = $"Branch from “{sourceTitle}”";
         PrimaryButtonText = "Branch";
         CloseButtonText = "Cancel";
@@ -170,6 +191,7 @@ public sealed partial class CombineDialog : ContentDialog
     {
         _model = model;
         _sourceId = sourceId;
+        this.Styled();
         Title = $"Combine “{sourceTitle}” into…";
         PrimaryButtonText = "Combine";
         CloseButtonText = "Cancel";

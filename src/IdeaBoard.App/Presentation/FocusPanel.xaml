@@ -18,7 +18,7 @@
             BorderBrush="{StaticResource IdeaBoard.Border.Brush}" BorderThickness="0,0,0,1">
         <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
           <Button Grid.Column="0" Content="←" Click="OnCloseClick"
-                  Style="{StaticResource TextButtonStyle}"
+                  Style="{StaticResource IdeaBoard.LinkButton}"
                   AutomationProperties.Name="Close idea workspace" />
           <TextBlock Grid.Column="1"
                      Text="{Binding Breadcrumb}"
@@ -35,16 +35,17 @@
 
         <TextBox x:Name="TitleBox"
                  Grid.Row="1"
-                 Style="{StaticResource FilledTextBoxStyle}"
                  FontSize="22"
+                 FontWeight="SemiBold"
+                 Padding="12,10"
                  TextChanged="OnFieldChanged"
                  LostFocus="OnFieldBlur"
                  AutomationProperties.Name="Idea title" />
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-          <Button x:Name="StageButton" Style="{StaticResource OutlinedButtonStyle}"
+          <Button x:Name="StageButton" Style="{StaticResource IdeaBoard.OutlineButton}"
                   AutomationProperties.Name="Change stage" />
-          <Button x:Name="DirectionButton" Style="{StaticResource OutlinedButtonStyle}"
+          <Button x:Name="DirectionButton" Style="{StaticResource IdeaBoard.OutlineButton}"
                   Visibility="{Binding ShowDirection, Converter={StaticResource VisibleWhenTrue}}"
                   AutomationProperties.Name="Change direction" />
           <Border Style="{StaticResource IdeaBoard.ChipBorderStyle}" VerticalAlignment="Center"
@@ -102,10 +103,10 @@
 
           <!-- Actions: composers create meaningful history; autosave never does (interaction brief §11) -->
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Record progress" Style="{StaticResource FilledTonalButtonStyle}" Click="OnRecordProgressClick" />
-            <Button Content="Record decision" Style="{StaticResource FilledTonalButtonStyle}" Click="OnRecordDecisionClick" />
-            <Button Content="Branch…" Style="{StaticResource OutlinedButtonStyle}" Click="OnBranchClick" />
-            <Button Content="Combine…" Style="{StaticResource OutlinedButtonStyle}" Click="OnCombineClick" />
+            <Button Content="Record progress" Style="{StaticResource IdeaBoard.SoftButton}" Click="OnRecordProgressClick" />
+            <Button Content="Record decision" Style="{StaticResource IdeaBoard.SoftButton}" Click="OnRecordDecisionClick" />
+            <Button Content="Branch…" Style="{StaticResource IdeaBoard.OutlineButton}" Click="OnBranchClick" />
+            <Button Content="Combine…" Style="{StaticResource IdeaBoard.OutlineButton}" Click="OnCombineClick" />
           </StackPanel>
 
           <!-- Overview -->
@@ -134,7 +135,7 @@
           <StackPanel Spacing="8">
             <TextBlock Text="Lineage" Style="{StaticResource TitleSmall}"
                        Foreground="{StaticResource IdeaBoard.Ink.Brush}" />
-            <Button Style="{StaticResource TextButtonStyle}"
+            <Button Style="{StaticResource IdeaBoard.LinkButton}"
                     Click="OnParentClick"
                     Visibility="{Binding HasParent, Converter={StaticResource VisibleWhenTrue}}">
               <StackPanel Orientation="Horizontal" Spacing="6">
@@ -147,7 +148,7 @@
             <ItemsControl ItemsSource="{Binding Branches}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Button Style="{StaticResource TextButtonStyle}" Click="OnLineageLinkClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                  <Button Style="{StaticResource IdeaBoard.LinkButton}" Click="OnLineageLinkClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <TextBlock Text="⑂" Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
                       <TextBlock Text="{Binding Title}" Style="{StaticResource LabelLarge}"
@@ -162,7 +163,7 @@
             <ItemsControl ItemsSource="{Binding Combines}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Button Style="{StaticResource TextButtonStyle}" Click="OnLineageLinkClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                  <Button Style="{StaticResource IdeaBoard.LinkButton}" Click="OnLineageLinkClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <TextBlock Text="⇉" Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
                       <TextBlock Text="{Binding Meta}" Style="{StaticResource LabelSmall}"
@@ -191,8 +192,8 @@
                       <TextBlock Text="{Binding Meta}" Style="{StaticResource LabelSmall}"
                                  Foreground="{StaticResource IdeaBoard.InkMuted.Brush}" />
                     </StackPanel>
-                    <Button Grid.Column="2" Content="Open" Style="{StaticResource TextButtonStyle}" Click="OnOpenReferenceClick" />
-                    <Button Grid.Column="3" Content="Remove" Style="{StaticResource TextButtonStyle}" Click="OnRemoveReferenceClick" />
+                    <Button Grid.Column="2" Content="Open" Style="{StaticResource IdeaBoard.LinkButton}" Click="OnOpenReferenceClick" />
+                    <Button Grid.Column="3" Content="Remove" Style="{StaticResource IdeaBoard.LinkButton}" Click="OnRemoveReferenceClick" />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -200,8 +201,8 @@
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <TextBox x:Name="NewUrlBox" Grid.Column="0" PlaceholderText="https://…"
                        AutomationProperties.Name="New reference link" />
-              <Button Grid.Column="1" Content="Add link" Style="{StaticResource OutlinedButtonStyle}" Click="OnAddReferenceClick" />
-              <Button Grid.Column="2" Content="Add image…" Style="{StaticResource OutlinedButtonStyle}"
+              <Button Grid.Column="1" Content="Add link" Style="{StaticResource IdeaBoard.OutlineButton}" Click="OnAddReferenceClick" />
+              <Button Grid.Column="2" Content="Add image…" Style="{StaticResource IdeaBoard.OutlineButton}"
                       Click="OnAddImageClick"
                       AutomationProperties.Name="Add an image from disk. The first image becomes the card preview." />
             </Grid>

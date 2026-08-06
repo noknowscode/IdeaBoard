@@ -245,7 +245,7 @@ public sealed partial class FocusPanel : UserControl
             CloseButtonText = "Reload latest",
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
-        };
+        }.Styled();
         var choice = await dialog.ShowAsync();
         if (choice == ContentDialogResult.Primary)
         {
@@ -365,7 +365,7 @@ public sealed partial class FocusPanel : UserControl
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
-        };
+        }.Styled();
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
