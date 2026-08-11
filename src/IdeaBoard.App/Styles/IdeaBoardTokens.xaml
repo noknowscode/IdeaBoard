@@ -51,6 +51,15 @@
   <SolidColorBrush x:Key="IdeaBoard.Warning.Brush" Color="#9A6B1F" />
   <SolidColorBrush x:Key="IdeaBoard.Error.Brush" Color="#A03B2E" />
 
+  <!--
+    Motion. The app's entire animation surface is these two durations - a hover fade and a press
+    fade, shared by both button templates. App.OnLaunched overrides them to zero when the system
+    asks for reduced motion, so the state still changes, it just arrives instantly. Any new
+    animation should take its duration from here rather than a literal, or it escapes the gate.
+  -->
+  <Duration x:Key="IdeaBoard.Duration.Hover">0:0:0.12</Duration>
+  <Duration x:Key="IdeaBoard.Duration.Press">0:0:0.08</Duration>
+
   <!-- Shape -->
   <CornerRadius x:Key="IdeaBoard.RadiusSmall">6</CornerRadius>
   <CornerRadius x:Key="IdeaBoard.RadiusMedium">10</CornerRadius>
@@ -158,13 +167,13 @@
                 <VisualState x:Name="PointerOver">
                   <Storyboard>
                     <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity"
-                                     To="0.78" Duration="0:0:0.12" />
+                                     To="0.78" Duration="{StaticResource IdeaBoard.Duration.Hover}" />
                   </Storyboard>
                 </VisualState>
                 <VisualState x:Name="Pressed">
                   <Storyboard>
                     <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity"
-                                     To="0.6" Duration="0:0:0.08" />
+                                     To="0.6" Duration="{StaticResource IdeaBoard.Duration.Press}" />
                   </Storyboard>
                 </VisualState>
                 <VisualState x:Name="Disabled">

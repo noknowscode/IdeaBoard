@@ -46,13 +46,13 @@
                 <VisualState x:Name="PointerOver">
                   <Storyboard>
                     <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity"
-                                     To="0.86" Duration="0:0:0.12" />
+                                     To="0.86" Duration="{StaticResource IdeaBoard.Duration.Hover}" />
                   </Storyboard>
                 </VisualState>
                 <VisualState x:Name="Pressed">
                   <Storyboard>
                     <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity"
-                                     To="0.7" Duration="0:0:0.08" />
+                                     To="0.7" Duration="{StaticResource IdeaBoard.Duration.Press}" />
                   </Storyboard>
                 </VisualState>
                 <VisualState x:Name="Disabled">

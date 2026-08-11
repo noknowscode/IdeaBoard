@@ -104,6 +104,8 @@ public partial class App : XamlApplication
                 })
                 .UseNavigation(ReactiveViewModelMappings.ViewModelMappings, RegisterRoutes)
             );
+        ApplyReducedMotion();
+
         MainWindow = builder.Window;
 
         #if DEBUG
@@ -112,6 +114,38 @@ public partial class App : XamlApplication
                 MainWindow.SetWindowIcon();
 
         Host = await builder.NavigateAsync<Shell>();
+    }
+
+    /// <summary>
+    /// Honours the system "show animations" setting (design brief §19; test plan §12).
+    /// Zeroes the two motion durations rather than suppressing the visual states, so every
+    /// state cue still lands - it just arrives instantly instead of fading.
+    /// </summary>
+    /// <remarks>
+    /// Writes onto <c>Application.Current.Resources</c> itself, which takes precedence over its
+    /// merged dictionaries, so this beats the value in IdeaBoardTokens.xaml. It must run before
+    /// the first Button is realized, because that is when the templates resolve the StaticResource.
+    /// The setting is read once: Windows requires a restart of the app to pick up a change anyway.
+    /// </remarks>
+    private void ApplyReducedMotion()
+    {
+        try
+        {
+            // The env var exists because the real path is otherwise only reachable by changing a
+            // Windows accessibility setting, which makes it untestable in a normal loop.
+            if (new Windows.UI.ViewManagement.UISettings().AnimationsEnabled
+                && Environment.GetEnvironmentVariable("IDEABOARD_FORCE_REDUCED_MOTION") is null)
+            {
+                return;
+            }
+
+            Resources["IdeaBoard.Duration.Hover"] = new Duration(TimeSpan.Zero);
+            Resources["IdeaBoard.Duration.Press"] = new Duration(TimeSpan.Zero);
+        }
+        catch
+        {
+            // UISettings is unavailable on some targets; animating is the safe default.
+        }
     }
 
     private static void RegisterRoutes(IViewRegistry views, IRouteRegistry routes)
