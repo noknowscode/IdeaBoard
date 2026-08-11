@@ -15,7 +15,26 @@ What makes it read as designed rather than templated: the editorial hero with as
 - **C1 — contrast.** Ink tiers re-cut and re-measured: `Ink #1A1A18` (17.4 / 16.0 / 15.8), `InkSecondary #54544E` (7.6 / 7.0 / 6.9), `InkMuted #70706A` (4.98 / 4.57 / 4.52) against Surface / Canvas / SurfaceSubtle. All clear AA. `SurfaceSubtle` moved `#F3F1EB → #F5F4EF` so the NEXT block clears too. Hierarchy now comes from the gap between tiers rather than fading the quiet tier below legibility.
 - **M2 — timeline markers.** Each rail marker renders its event-kind glyph in a ringed node (✶ capture, → stage change, ⑂ branch, ◆ decision, ⇉ combine), so kinds are distinguishable in grayscale.
 
-Remaining open: C2, H1, H2, M1, M3–M6, L1–L4.
+- **C2 — dark theme.** Added, designed against the dark surfaces rather than inverted: warm charcoal
+  keeping the light theme's R>G>B paper warmth, ink tiers clearing AA on all four surfaces
+  (16.0 / 8.9 / 5.6 down to 13.2 / 7.3 / 4.6), accents hue-preserved and desaturated ~18%, solved to
+  hold light's *order* of loudness compressed into 3.4–5.8:1. Borders and card lift track light's
+  within 0.02. Switching mutates the shared brush instances rather than using ThemeDictionaries, so
+  it repaints live; Material's Dark block was remapped off the generator's violet. High contrast was
+  explicitly dropped from scope — this is a personal app.
+- **H1 — virtualization.** Lane card lists and the timeline are now `ItemsRepeater` + `StackLayout`
+  directly under their ScrollViewer. The `StackPanel` wrappers that were there handed the repeaters
+  infinite height, which is the shape that silently defeats virtualization. Verified live: 6 of 13
+  timeline rows realized. Bounded lists (7 lanes, lineage, references, 30-event history) stay
+  `ItemsControl` by design.
+- **H2 — responsive breakpoints.** Two independent `AdaptiveTrigger` groups: the hero reflows at
+  1180, Focus steps at the brief's 960 / 1080 / 1360. Focus is sized by its column so the bands can
+  express the brief's percentages (100% / 60% / 46% / 580px).
+- **M6 — reduced motion.** The two button durations became tokens; startup zeroes them when Windows
+  asks for reduced motion, so state cues still land, instantly. `IDEABOARD_FORCE_REDUCED_MOTION`
+  makes the path testable without changing an OS accessibility setting.
+
+Remaining open: M1, M3–M5, L1–L4. C2's high-contrast half is out of scope by decision.
 
 ## Executive summary
 
@@ -26,7 +45,8 @@ Remaining open: C2, H1, H2, M1, M3–M6, L1–L4.
 | Medium | 6 |
 | Low | 4 |
 
-**Top three, in order:**
+**Top three, in order** *(all three resolved — see "Resolved" above; the table and detail sections
+below are kept as the original 2026-08-04 findings)*:
 
 1. `InkMuted` fails AA on every surface it is used on — and it carries most of the metadata in the app.
 2. No dark or high-contrast theme exists at all.
