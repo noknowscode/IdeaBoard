@@ -7,6 +7,78 @@
       Background="{StaticResource IdeaBoard.Canvas.Brush}">
 
   <Grid>
+    <!--
+      Design brief §8 width bands. Two independent groups because the thresholds differ:
+      the hero reflows at 1180 (where a 760px headline and a 330px dek stop fitting side by
+      side), the Focus workspace steps at the brief's 960 / 1080 / 1360 boundaries.
+      Markup defaults describe the widest band; each narrower state overrides and reverts.
+    -->
+    <VisualStateManager.VisualStateGroups>
+
+      <VisualStateGroup x:Name="HeroStates">
+        <VisualState x:Name="HeroStacked">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="0" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="HeroDek.(Grid.Row)" Value="1" />
+            <Setter Target="HeroDek.(Grid.Column)" Value="0" />
+            <Setter Target="HeroDek.TextAlignment" Value="Left" />
+            <!-- Stretch plus a MaxWidth centres the element in its slot, which would leave the
+                 dek floating mid-band under a left-aligned headline. -->
+            <Setter Target="HeroDek.HorizontalAlignment" Value="Left" />
+            <Setter Target="HeroDek.MaxWidth" Value="760" />
+            <Setter Target="HeroDek.Margin" Value="0,6,0,0" />
+          </VisualState.Setters>
+        </VisualState>
+        <VisualState x:Name="HeroSideBySide">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="1180" />
+          </VisualState.StateTriggers>
+        </VisualState>
+      </VisualStateGroup>
+
+      <VisualStateGroup x:Name="FocusStates">
+        <!-- Constrained: full surface. Back control in the panel header is the exit. -->
+        <VisualState x:Name="FocusConstrained">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="0" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="FocusGutterCol.Width" Value="0*" />
+            <Setter Target="FocusPanelCol.Width" Value="100*" />
+          </VisualState.Setters>
+        </VisualState>
+        <!-- Compact desktop: 60%, inside the brief's 56-64 band. -->
+        <VisualState x:Name="FocusCompact">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="960" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="FocusGutterCol.Width" Value="40*" />
+            <Setter Target="FocusPanelCol.Width" Value="60*" />
+          </VisualState.Setters>
+        </VisualState>
+        <!-- Standard: 46%. -->
+        <VisualState x:Name="FocusStandard">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="1080" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="FocusGutterCol.Width" Value="54*" />
+            <Setter Target="FocusPanelCol.Width" Value="46*" />
+          </VisualState.Setters>
+        </VisualState>
+        <!-- Wide: fixed 580, inside the brief's 520-620 band. -->
+        <VisualState x:Name="FocusWide">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="1360" />
+          </VisualState.StateTriggers>
+        </VisualState>
+      </VisualStateGroup>
+
+    </VisualStateManager.VisualStateGroups>
+
     <Grid RowDefinitions="Auto,Auto,*">
 
       <!-- Chrome: identity · segmented switcher · scope -->
@@ -66,15 +138,19 @@
         </StackPanel>
       </Grid>
 
-      <!-- Insight band. Quiet by design: it informs, it never announces. -->
-      <Grid Grid.Row="1" Padding="24,16,24,14" ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0" Spacing="3" MaxWidth="760"
+      <!-- Insight band. Quiet by design: it informs, it never announces.
+           Markup defaults to the side-by-side band; the Stacked visual state drops the dek
+           under the headline before the two can collide. -->
+      <Grid Grid.Row="1" Padding="24,16,24,14"
+            ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="3" MaxWidth="760"
                     HorizontalAlignment="Left" VerticalAlignment="Center">
           <TextBlock x:Name="HeroEyebrow" Style="{StaticResource IdeaBoard.Eyebrow}" />
           <TextBlock x:Name="HeroHeadline" Style="{StaticResource IdeaBoard.HeroLine}"
                      MaxLines="2" TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <TextBlock x:Name="HeroDek"
+                   Grid.Row="0"
                    Grid.Column="1"
                    Style="{StaticResource IdeaBoard.Body}"
                    MaxWidth="330"
@@ -145,10 +221,21 @@
       </Border>
     </Button>
 
-    <!-- Focus workspace: right-side overlay; scrim closes -->
+    <!-- Focus workspace: right-side overlay; scrim closes.
+         The panel is sized by its column rather than a fixed Width so the width bands in
+         FocusStates can express the brief's percentages. The gutter column has no Background,
+         so taps there fall through to the scrim beneath. Below 960 the gutter closes to zero
+         and the panel takes the surface - the header's back control is then the only exit,
+         which is why it is always present. -->
     <Grid x:Name="FocusOverlay" Visibility="Collapsed">
       <Rectangle Fill="{StaticResource IdeaBoard.Scrim.Brush}" Tapped="OnScrimTapped" />
-      <local:FocusPanel x:Name="Focus" HorizontalAlignment="Right" Width="580" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition x:Name="FocusGutterCol" Width="*" />
+          <ColumnDefinition x:Name="FocusPanelCol" Width="580" />
+        </Grid.ColumnDefinitions>
+        <local:FocusPanel x:Name="Focus" Grid.Column="1" />
+      </Grid>
     </Grid>
 
     <!-- Command palette (Ctrl+K) -->
