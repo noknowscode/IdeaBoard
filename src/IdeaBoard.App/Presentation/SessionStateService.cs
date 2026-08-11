@@ -2,7 +2,13 @@ using System.Text.Json;
 
 namespace IdeaBoard.App.Presentation;
 
-public sealed record SessionState(string View, Guid? ProjectRootId, IReadOnlyList<string> Filters);
+/// <remarks><paramref name="Theme"/> is optional and defaults to null so session files written
+/// before the theme existed still deserialize; null means "never chosen, follow the system".</remarks>
+public sealed record SessionState(
+    string View,
+    Guid? ProjectRootId,
+    IReadOnlyList<string> Filters,
+    string? Theme = null);
 
 /// <summary>Persists view mode, project selection, and attention filters between sessions (interaction brief §25). Session preference only — never domain state.</summary>
 public sealed class SessionStateService

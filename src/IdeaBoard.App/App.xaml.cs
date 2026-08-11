@@ -106,6 +106,14 @@ public partial class App : XamlApplication
             );
         ApplyReducedMotion();
 
+        // Repaint the token brushes before the first frame, so launching into dark does not
+        // flash light. The matching RequestedTheme for stock controls is set once MainPage loads
+        // and there is a visual tree to apply it to.
+        var storedTheme = new SessionStateService().Load()?.Theme;
+        ThemeService.Instance.Apply(
+            storedTheme is null ? ThemeService.SystemDefault() : ThemeService.Parse(storedTheme),
+            root: null);
+
         MainWindow = builder.Window;
 
         #if DEBUG

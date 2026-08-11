@@ -46,6 +46,11 @@
   <SolidColorBrush x:Key="IdeaBoard.Accent.Neutral.Brush" Color="#B4B2AA" />
   <SolidColorBrush x:Key="IdeaBoard.Accent.Ink.Brush" Color="#1C1C1A" />
 
+  <!-- Whatever sits on an Accent.Ink fill: the switcher pill label, the capture disc's "+",
+       the logo rings, the primary dialog button, a checked box's tick. Dark inverts Accent.Ink
+       to a near-white chip, so these cannot be a literal white. -->
+  <SolidColorBrush x:Key="IdeaBoard.OnAccentInk.Brush" Color="#FFFFFF" />
+
   <!-- Semantic status: colour plus label, never colour alone -->
   <SolidColorBrush x:Key="IdeaBoard.Success.Brush" Color="#4C7A48" />
   <SolidColorBrush x:Key="IdeaBoard.Warning.Brush" Color="#9A6B1F" />

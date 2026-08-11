@@ -27,6 +27,7 @@ public sealed partial class MainPage : Page
     public MainPage()
     {
         this.InitializeComponent();
+        Loaded += (_, _) => ApplyThemeToTree();
         DataContextChanged += OnDataContextChanged;
         // Modifier-key accelerators do not route reliably on the Skia desktop host;
         // tunnel shortcuts through PreviewKeyDown instead (single deterministic path).
@@ -192,8 +193,43 @@ public sealed partial class MainPage : Page
         if (_sessionRestored && Model is { } model)
         {
             _session.Save(new SessionState(_currentView.ToString(), model.SelectedProjectRootId,
-                [.. model.Filters.Select(f => f.ToString())]));
+                [.. model.Filters.Select(f => f.ToString())],
+                ThemeService.Instance.Current.ToString()));
         }
+    }
+
+    // ----- Theme -----
+
+    /// <summary>
+    /// Completes the theme applied at startup. App.OnLaunched repaints the token brushes before
+    /// the first frame; the stock-control half needs a visual tree, so it lands here. The target
+    /// is the XamlRoot content rather than this page, because ContentDialogs are hosted in the
+    /// popup root above the page and would otherwise keep the opposite theme.
+    /// </summary>
+    private void ApplyThemeToTree()
+    {
+        if (XamlRoot?.Content is FrameworkElement root)
+        {
+            ThemeService.Instance.Apply(ThemeService.Instance.Current, root);
+        }
+        SyncThemeToggleVisual();
+    }
+
+    private void OnThemeToggleClick(object sender, RoutedEventArgs e)
+    {
+        var next = ThemeService.Instance.Current == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark;
+        ThemeService.Instance.Apply(next, XamlRoot?.Content as FrameworkElement);
+        SyncThemeToggleVisual();
+        SaveSession();
+    }
+
+    /// <summary>The glyph names the theme you would get by pressing it, not the current one.</summary>
+    private void SyncThemeToggleVisual()
+    {
+        var goingDark = ThemeService.Instance.Current == AppTheme.Light;
+        ThemeToggle.Content = goingDark ? "☾" : "☀";
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+            ThemeToggle, goingDark ? "Switch to dark theme" : "Switch to light theme");
     }
 
     // ----- Error and undo surfaces -----
@@ -322,9 +358,9 @@ public sealed partial class MainPage : Page
     private static void SetPillVisual(Button button, bool on)
     {
         button.Background = on ? Token("IdeaBoard.Accent.Ink.Brush") : Clear;
-        button.Foreground = on
-            ? new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White)
-            : Token("IdeaBoard.InkSecondary.Brush");
+        // Not a literal white: dark inverts the ink pill to a near-white chip, which would
+        // leave a white label invisible on it.
+        button.Foreground = Token(on ? "IdeaBoard.OnAccentInk.Brush" : "IdeaBoard.InkSecondary.Brush");
         button.BorderThickness = new Thickness(0);
         button.CornerRadius = new CornerRadius(16);
         button.Padding = new Thickness(16, 7, 16, 7);

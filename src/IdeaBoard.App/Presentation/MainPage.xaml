@@ -95,10 +95,10 @@
             <!-- Two interlocking rings: an idea and the direction it grew into -->
             <Grid>
               <Ellipse Width="13" Height="13" Margin="-6,0,0,0"
-                       Stroke="White" StrokeThickness="1.4"
+                       Stroke="{StaticResource IdeaBoard.OnAccentInk.Brush}" StrokeThickness="1.4"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
               <Ellipse Width="13" Height="13" Margin="6,0,0,0"
-                       Stroke="White" StrokeThickness="1.4" Opacity="0.75"
+                       Stroke="{StaticResource IdeaBoard.OnAccentInk.Brush}" StrokeThickness="1.4" Opacity="0.75"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
           </Border>
@@ -135,6 +135,11 @@
           <ComboBox x:Name="ProjectPicker" MinWidth="150"
                     SelectionChanged="OnProjectSelected"
                     AutomationProperties.Name="Project scope" />
+          <Button x:Name="ThemeToggle"
+                  Style="{StaticResource IdeaBoard.PillButton}"
+                  Padding="10,6"
+                  Click="OnThemeToggleClick"
+                  ToolTipService.ToolTip="Switch between light and dark" />
         </StackPanel>
       </Grid>
 
@@ -214,7 +219,7 @@
           <Border Width="34" Height="34"
                   CornerRadius="17"
                   Background="{StaticResource IdeaBoard.Accent.Ink.Brush}">
-            <TextBlock Text="+" FontSize="19" Foreground="White"
+            <TextBlock Text="+" FontSize="19" Foreground="{StaticResource IdeaBoard.OnAccentInk.Brush}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
         </StackPanel>
