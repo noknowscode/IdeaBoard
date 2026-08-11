@@ -52,21 +52,19 @@
                                HorizontalAlignment="Left"
                                Fill="{Binding StageAccentKey, Converter={StaticResource AccentBrush}}" />
 
-                      <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Spacing="12">
-                          <TextBlock Text="{Binding Meaning}"
-                                     Style="{StaticResource IdeaBoard.Body}"
-                                     Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
-                                     Margin="2,0"
-                                     Visibility="{Binding IsEmpty, Converter={StaticResource VisibleWhenTrue}}" />
-
-                          <ItemsControl ItemsSource="{Binding Cards}">
-                            <ItemsControl.ItemsPanel>
-                              <ItemsPanelTemplate>
-                                <StackPanel Spacing="12" />
-                              </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
+                      <!--
+                        The repeater is the ScrollViewer's direct child on purpose. Wrapping it in a
+                        StackPanel (as this did) hands it infinite height, so every card materializes
+                        and the virtualization is silently lost. The lane's empty line therefore sits
+                        beside the scroller rather than inside it.
+                      -->
+                      <Grid Grid.Row="3">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                          <ItemsRepeater ItemsSource="{Binding Cards}">
+                            <ItemsRepeater.Layout>
+                              <StackLayout Spacing="12" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
                               <DataTemplate>
                                 <Button Style="{StaticResource IdeaBoard.PlainButton}" HorizontalAlignment="Stretch" Click="OnCardClick"
                                         RightTapped="OnCardRightTapped"
@@ -132,10 +130,17 @@
                                   </Border>
                                 </Button>
                               </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </StackPanel>
-                      </ScrollViewer>
+                            </ItemsRepeater.ItemTemplate>
+                          </ItemsRepeater>
+                        </ScrollViewer>
+
+                        <TextBlock Text="{Binding Meaning}"
+                                   Style="{StaticResource IdeaBoard.Body}"
+                                   Foreground="{StaticResource IdeaBoard.InkMuted.Brush}"
+                                   Margin="2,0"
+                                   VerticalAlignment="Top"
+                                   Visibility="{Binding IsEmpty, Converter={StaticResource VisibleWhenTrue}}" />
+                      </Grid>
                     </Grid>
                   </Grid>
                 </DataTemplate>

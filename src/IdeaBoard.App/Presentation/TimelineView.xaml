@@ -24,19 +24,27 @@
     <mvux:FeedView Grid.Row="1" Source="{Binding Timeline}">
       <mvux:FeedView.ValueTemplate>
         <DataTemplate>
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <!-- Stretch + MaxWidth, never Center: a centered panel sizes to content and the cards collapse. -->
-            <StackPanel Spacing="4" MaxWidth="840" HorizontalAlignment="Stretch">
+          <!--
+            Stretch + MaxWidth, never Center: a centered panel sizes to content and the cards collapse.
+            Context line and Load earlier are pinned outside the ScrollViewer so the repeater is its
+            direct child - inside a StackPanel it would measure at infinite height and materialize
+            all 10,000 events. Pinning also keeps both permanently reachable.
+          -->
+          <Grid RowDefinitions="Auto,*,Auto" MaxWidth="840" HorizontalAlignment="Stretch">
 
-              <Grid ColumnDefinitions="*,Auto" Margin="44,0,0,10">
-                <TextBlock Grid.Column="0" Text="{Binding Data.ContextLabel}"
-                           Style="{StaticResource IdeaBoard.Eyebrow}" />
-                <TextBlock Grid.Column="1" Text="{Binding Data.CountLabel}"
-                           Style="{StaticResource IdeaBoard.Meta}" />
-              </Grid>
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="44,0,0,10">
+              <TextBlock Grid.Column="0" Text="{Binding Data.ContextLabel}"
+                         Style="{StaticResource IdeaBoard.Eyebrow}" />
+              <TextBlock Grid.Column="1" Text="{Binding Data.CountLabel}"
+                         Style="{StaticResource IdeaBoard.Meta}" />
+            </Grid>
 
-              <ItemsControl ItemsSource="{Binding Data.Rows}">
-                <ItemsControl.ItemTemplate>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+              <ItemsRepeater ItemsSource="{Binding Data.Rows}">
+                <ItemsRepeater.Layout>
+                  <StackLayout Spacing="4" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
                   <DataTemplate>
                     <Grid>
                       <!-- Date separator -->
@@ -99,25 +107,26 @@
                       </Grid>
                     </Grid>
                   </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+                </ItemsRepeater.ItemTemplate>
+              </ItemsRepeater>
+            </ScrollViewer>
 
-              <Button Content="Load earlier" Style="{StaticResource IdeaBoard.PillButton}"
-                      HorizontalAlignment="Center"
-                      Margin="0,14,0,10"
-                      Click="OnLoadEarlierClick"
-                      Visibility="{Binding Data.HasMore, Converter={StaticResource VisibleWhenTrue}}" />
-
-              <StackPanel Spacing="8" Margin="0,40" HorizontalAlignment="Center"
-                          Visibility="{Binding Data.IsEmpty, Converter={StaticResource VisibleWhenTrue}}">
-                <TextBlock Text="Nothing has happened yet."
-                           Style="{StaticResource IdeaBoard.CardTitle}" FontSize="17"
-                           HorizontalAlignment="Center" />
-                <TextBlock Text="Capture an idea or record progress and it will appear here."
-                           Style="{StaticResource IdeaBoard.Body}" HorizontalAlignment="Center" />
-              </StackPanel>
+            <StackPanel Grid.Row="1" Spacing="8" Margin="0,40"
+                        HorizontalAlignment="Center" VerticalAlignment="Top"
+                        Visibility="{Binding Data.IsEmpty, Converter={StaticResource VisibleWhenTrue}}">
+              <TextBlock Text="Nothing has happened yet."
+                         Style="{StaticResource IdeaBoard.CardTitle}" FontSize="17"
+                         HorizontalAlignment="Center" />
+              <TextBlock Text="Capture an idea or record progress and it will appear here."
+                         Style="{StaticResource IdeaBoard.Body}" HorizontalAlignment="Center" />
             </StackPanel>
-          </ScrollViewer>
+
+            <Button Grid.Row="2" Content="Load earlier" Style="{StaticResource IdeaBoard.PillButton}"
+                    HorizontalAlignment="Center"
+                    Margin="0,14,0,10"
+                    Click="OnLoadEarlierClick"
+                    Visibility="{Binding Data.HasMore, Converter={StaticResource VisibleWhenTrue}}" />
+          </Grid>
         </DataTemplate>
       </mvux:FeedView.ValueTemplate>
       <mvux:FeedView.ProgressTemplate>
